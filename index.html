@@ -241,9 +241,9 @@ let currentTool = 0;
 
 const colors = [
   { name: 'Gül Kurusu',    r: 0.85, g: 0.35, b: 0.40, hex: '#d95966', density: 1.2 },
-  { name: 'Açık Pembe',    r: 0.88, g: 0.48, b: 0.55, hex: '#e07a8c', density: 0.9 },
-  { name: 'Kobalt Mavi',   r: 0.22, g: 0.40, b: 0.75, hex: '#3866bf', density: 1.4 },
-  { name: 'Gök Mavisi',    r: 0.42, g: 0.62, b: 0.82, hex: '#6b9ed1', density: 1.0 },
+  { name: 'Açık Pembe',    r: 0.92, g: 0.55, b: 0.62, hex: '#eb8c9e', density: 0.9 },
+  { name: 'Kobalt Mavi',   r: 0.20, g: 0.38, b: 0.72, hex: '#3361b8', density: 1.4 },
+  { name: 'Gök Mavisi',    r: 0.45, g: 0.65, b: 0.85, hex: '#73a6d9', density: 1.0 },
   { name: 'Sarı',          r: 0.95, g: 0.82, b: 0.30, hex: '#f2d14d', density: 0.8 },
   { name: 'Nane Yeşili',   r: 0.40, g: 0.75, b: 0.55, hex: '#66bf8c', density: 1.1 },
   { name: 'Lavanta',       r: 0.60, g: 0.45, b: 0.72, hex: '#9973b8', density: 1.0 },
@@ -519,38 +519,17 @@ const displayFS = `#version 300 es
     float grain = fract(sin(dot(vUv * 800.0, vec2(12.9898, 78.233))) * 43758.5453);
     paper += (grain - 0.5) * 0.008;
     
-    // Enhance color — gentle boost for pastel richness (not neon)
+    // Minimal color enhancement — purely pastel and solid
     vec3 hsv = rgb2hsv(ink.rgb);
-    hsv.y = min(hsv.y * 1.1, 1.0);   // Gentle saturation boost only
-    hsv.z = min(hsv.z * 1.08, 1.0);  // Slight brightness lift for pastel glow
+    hsv.z = min(hsv.z * 1.05, 1.0);  // Just a tiny brightness lift
     vec3 vividInk = hsv2rgb(hsv);
     
-    // Soft pastel boost — very gentle, preserves the muted quality
-    vividInk = boostSaturation(vividInk, 1.1);
-    
-    // ---- Glass / Wet Surface Sheen Effect ----
-    float aL = texture(uTexture, vUv - vec2(texelSize.x, 0.0)).a;
-    float aR = texture(uTexture, vUv + vec2(texelSize.x, 0.0)).a;
-    float aT = texture(uTexture, vUv + vec2(0.0, texelSize.y)).a;
-    float aB = texture(uTexture, vUv - vec2(0.0, texelSize.y)).a;
-    
-    vec2 surfNormal = vec2(aR - aL, aT - aB) * 4.0;
-    float edgeStrength = length(surfNormal);
-    
-    vec2 lightDir = normalize(vec2(0.6, 0.7));
-    float specular = max(dot(normalize(surfNormal + 0.001), lightDir), 0.0);
-    specular = pow(specular, 5.0) * 0.30;
-    
-    float wetSheen = pow(a, 0.6) * 0.03;
-    float rimLight = smoothstep(0.02, 0.15, edgeStrength) * smoothstep(0.4, 0.1, edgeStrength) * 0.08;
-    
-    // Inner glow — subtle, avoids washing out light pastels
-    float innerGlow = pow(a, 0.5) * 0.03;
-    
-    vec3 glossyInk = vividInk + vec3(specular + wetSheen + rimLight) + vividInk * innerGlow;
+    // Remove all 3D sheen, specular, and rim lighting
+    // The user requested solid, flat pastel colors
+    vec3 finalInk = vividInk;
     
     // Composite over paper
-    vec3 finalColor = mix(paper, glossyInk, a);
+    vec3 finalColor = mix(paper, finalInk, a);
     
     // Add bloom (soft glow around bright ink areas)
     vec3 bloom = texture(uBloom, vUv).rgb;
@@ -907,25 +886,19 @@ function handlePointer(ptr) {
 
   if (currentTool === 0) {
     // DROP — place circular opaque ink + density-based radial push
-    // Physics: f_surface ∝ σ · κ · n (surface tension spreading)
-    // Density affects how strongly the drop pushes existing paint
     const density = ptr.color.density || 1.0;
-    splatDye(ptr.x, ptr.y, ptr.color, vr, 0.12);
+    splatDye(ptr.x, ptr.y, ptr.color, vr, 0.45);
 
-    // Multi-ring radial push for natural spreading
-    // Inner ring: strong push (surface tension)
-    // Outer ring: gentle push (displacement wave)
-    const baseForce = 220 * density;
-    for (let ring = 0; ring < 2; ring++) {
-      const ringRadius = vr * (0.35 + ring * 0.25);
-      const ringForce = baseForce * (1.0 - ring * 0.4);
-      const points = 20;
-      for (let i = 0; i < points; i++) {
+    // Single ring push, placed right at the edge of the dye radius
+    // This avoids hollowing out the center
+    const radialForce = 250 * density;
+    const ringRadius = vr * 0.9; // push from outer boundary
+    const points = 24;
+    for (let i = 0; i < points; i++) {
         const angle = (i / points) * Math.PI * 2;
         const sx = ptr.x + Math.cos(angle) * ringRadius;
         const sy = ptr.y + Math.sin(angle) * ringRadius;
-        splatVelocity(sx, sy, Math.cos(angle) * ringForce, Math.sin(angle) * ringForce, r * (5 + ring * 2));
-      }
+        splatVelocity(sx, sy, Math.cos(angle) * radialForce, Math.sin(angle) * radialForce, r * 4);
     }
 
     // Movement trail (continuous dropping while dragging)
@@ -1143,21 +1116,19 @@ function render() {
       const vr = getBrushVisualRadius();
       const r = getBrushRadius();
       const density = p.color.density || 1.0;
-      splatDye(p.x, p.y, p.color, vr, 0.12);
-      // Multi-ring radial push with density-based force
-      const baseForce = 220 * density;
-      for (let ring = 0; ring < 2; ring++) {
-        const ringRadius = vr * (0.35 + ring * 0.25);
-        const ringForce = baseForce * (1.0 - ring * 0.4);
-        const points = 20;
-        for (let i = 0; i < points; i++) {
-          const angle = (i / points) * Math.PI * 2;
-          splatVelocity(
-            p.x + Math.cos(angle) * ringRadius,
-            p.y + Math.sin(angle) * ringRadius,
-            Math.cos(angle) * ringForce, Math.sin(angle) * ringForce, r * (5 + ring * 2)
-          );
-        }
+      // Single click drops need to be fully opaque (like dropping a large amount of paint at once)
+      splatDye(p.x, p.y, p.color, vr, 1.50);
+      // Single ring push from outer edge
+      const radialForce = 280 * density;
+      const ringRadius = vr * 0.9;
+      const points = 24;
+      for (let i = 0; i < points; i++) {
+        const angle = (i / points) * Math.PI * 2;
+        splatVelocity(
+          p.x + Math.cos(angle) * ringRadius,
+          p.y + Math.sin(angle) * ringRadius,
+          Math.cos(angle) * radialForce, Math.sin(angle) * radialForce, r * 4
+        );
       }
     }
     p.justDown = false;
@@ -1198,7 +1169,7 @@ function render() {
   gl.uniform1i(P.display.uniforms.uBloom, bloomFBO.attach(1));
   gl.uniform3f(P.display.uniforms.bgColor, BG.r, BG.g, BG.b);
   gl.uniform2f(P.display.uniforms.texelSize, 1.0 / dye.width, 1.0 / dye.height);
-  gl.uniform1f(P.display.uniforms.bloomIntensity, 0.20);
+  gl.uniform1f(P.display.uniforms.bloomIntensity, 0.05);
   blit(null);
 
   requestAnimationFrame(render);

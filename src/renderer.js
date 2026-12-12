@@ -713,17 +713,22 @@ export class EbruStudioRenderer {
     this.trayGroup.rotation.z = isPortrait ? Math.PI * 0.5 : 0;
     this.trayGroup.updateMatrixWorld(true);
 
-    // Measure actual top & bottom floating UI bars so tray always centers cleanly (respects iOS safe-areas!)
+    // Measure actual top & bottom floating UI bars (in Zen mode, maximize tray edge-to-edge!)
+    const isZen = document.body.classList.contains('zen-mode');
     const topEl = document.querySelector('.top-bar');
     const botEl = document.getElementById('bottom-dock');
-    const measuredTop = topEl ? Math.ceil(topEl.getBoundingClientRect().bottom) + 6 : (w < 768 ? 58 : 66);
-    const measuredBot = botEl && !document.body.classList.contains('transfer-mode')
-      ? Math.ceil(h - botEl.getBoundingClientRect().top) + 8
-      : (w < 768 ? 140 : 138);
+    const measuredTop = isZen
+      ? 10
+      : (topEl ? Math.ceil(topEl.getBoundingClientRect().bottom) + 6 : (w < 768 ? 54 : 64));
+    const measuredBot = isZen
+      ? 10
+      : (botEl && !document.body.classList.contains('transfer-mode')
+          ? Math.ceil(h - botEl.getBoundingClientRect().top) + 8
+          : (w < 768 ? 132 : 134));
 
-    const topReserve = Math.min(h * 0.22, Math.max(50, measuredTop));
-    const botReserve = Math.min(h * 0.34, Math.max(92, measuredBot));
-    const sideReserve = w < 768 ? 10 : 32;
+    const topReserve = isZen ? 10 : Math.min(h * 0.22, Math.max(46, measuredTop));
+    const botReserve = isZen ? 10 : Math.min(h * 0.34, Math.max(88, measuredBot));
+    const sideReserve = isZen ? 10 : (w < 768 ? 8 : 24);
 
     const availW = Math.max(200, w - sideReserve * 2);
     const availH = Math.max(180, h - topReserve - botReserve);

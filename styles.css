@@ -605,6 +605,59 @@ body.transfer-mode .bottom-dock {
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
+/* Distraction-free Zen Fullscreen Mode (maximizes tray edge-to-edge) */
+body.zen-mode .top-bar {
+  opacity: 0;
+  transform: translateY(-18px);
+  pointer-events: none;
+}
+
+body.zen-mode .bottom-dock {
+  opacity: 0;
+  transform: translateX(-50%) translateY(24px);
+  pointer-events: none;
+}
+
+.top-bar {
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.zen-exit-btn {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-brass);
+  background: rgba(24, 20, 17, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.18s ease, background 0.18s ease;
+  box-shadow: var(--shadow-float);
+}
+
+.zen-exit-btn:hover {
+  opacity: 1;
+  background: rgba(34, 28, 24, 0.92);
+}
+
+#btn-fullscreen.active {
+  border-color: var(--border-brass);
+  color: var(--accent-brass);
+  background: rgba(212, 170, 102, 0.14);
+}
+
 .bottom-dock {
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
@@ -835,7 +888,8 @@ body.transfer-mode .bottom-dock {
     gap: 6px;
   }
 
-  body.transfer-mode .bottom-dock {
+  body.transfer-mode .bottom-dock,
+  body.zen-mode .bottom-dock {
     transform: translateY(24px);
   }
 
@@ -1029,6 +1083,38 @@ body.transfer-mode .bottom-dock {
 
 @media (max-width: 560px) {
   .brand-sub {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .top-bar {
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .brand-title {
+    font-size: 14px;
+  }
+  .mobile-pill-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+  .mobile-lang-btn,
+  .icon-btn {
+    height: 28px;
+    width: 28px;
+    min-width: 28px;
+  }
+  .cta-btn {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+  .cta-btn svg {
     display: none;
   }
 }

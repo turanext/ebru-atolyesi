@@ -84,6 +84,10 @@ export const TRANSLATIONS = {
     exportPrefix: 'ebru-sanati',
     mobileSettingsTip: 'Alet Ayarları',
     installAppTip: 'Uygulamayı Yükle',
+    fullscreenEnterTip: 'Tam Ekran (F)',
+    fullscreenExitTip: 'Tam Ekrandan Çık (Esc)',
+    zenToggleTip: 'Arayüzü Gizle / Göster (H)',
+    zenExitLabel: 'Araçlar',
     toastUndone: 'Geri alındı',
     toastRedone: 'İleri alındı',
 
@@ -212,6 +216,10 @@ export const TRANSLATIONS = {
     exportPrefix: 'ebru-marbling',
     mobileSettingsTip: 'Tool Settings',
     installAppTip: 'Install App',
+    fullscreenEnterTip: 'Fullscreen (F)',
+    fullscreenExitTip: 'Exit Fullscreen (Esc)',
+    zenToggleTip: 'Hide / Show Interface (H)',
+    zenExitLabel: 'Tools',
     toastUndone: 'Undone',
     toastRedone: 'Redone',
 
@@ -340,6 +348,10 @@ export const TRANSLATIONS = {
     exportPrefix: 'ebru-marmer',
     mobileSettingsTip: 'Gereedschapsinstellingen',
     installAppTip: 'App Installeren',
+    fullscreenEnterTip: 'Volledig scherm (F)',
+    fullscreenExitTip: 'Volledig scherm sluiten (Esc)',
+    zenToggleTip: 'Interface verbergen / tonen (H)',
+    zenExitLabel: 'Balken',
     toastUndone: 'Ongedaan gemaakt',
     toastRedone: 'Opnieuw uitgevoerd',
 

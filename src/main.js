@@ -115,6 +115,9 @@ const dom = {
   presetButtons: Array.from(document.querySelectorAll('[data-preset]')),
   undoBtn: document.getElementById('btn-undo'),
   redoBtn: document.getElementById('btn-redo'),
+  fullscreenBtn: document.getElementById('btn-fullscreen'),
+  zenExitBtn: document.getElementById('btn-zen-exit'),
+  zenExitLabel: document.getElementById('zen-exit-label'),
   clearBtn: document.getElementById('btn-clear'),
   clearBtnLabel: document.getElementById('clear-btn-label'),
   transferBtn: document.getElementById('btn-transfer'),
@@ -263,6 +266,9 @@ function applyLanguage(lang) {
   // Top action buttons
   dom.undoBtn.title = dict.undoTip;
   dom.redoBtn.title = dict.redoTip;
+  syncFullscreenUI();
+  if (dom.zenExitLabel) dom.zenExitLabel.textContent = dict.zenExitLabel;
+  if (dom.zenExitBtn) dom.zenExitBtn.title = dict.zenToggleTip;
   if (dom.clearBtnLabel) dom.clearBtnLabel.textContent = dict.clear;
   dom.clearBtn.title = dict.clearTip;
   dom.transferBtn.title = dict.transferTip;
@@ -861,6 +867,101 @@ dom.redoBtn.addEventListener('click', () => {
   updateStatsBadge();
 });
 
+// ----------------------------------------------------------------------------
+// FULLSCREEN & DISTRACTION-FREE ZEN MODE
+// Uses native Fullscreen API when available, plus edge-to-edge Zen fallback
+// on iOS Safari (or anytime via H key!).
+// ----------------------------------------------------------------------------
+function isNativeFullscreen() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function isZenMode() {
+  return document.body.classList.contains('zen-mode');
+}
+
+function setZenMode(enabled) {
+  closeMobilePopovers();
+  document.body.classList.toggle('zen-mode', enabled);
+  if (dom.zenExitBtn) dom.zenExitBtn.classList.toggle('hidden', !enabled);
+  syncFullscreenUI();
+  renderer.resize();
+}
+
+function syncFullscreenUI() {
+  const active = isNativeFullscreen() || isZenMode();
+  if (!dom.fullscreenBtn) return;
+  dom.fullscreenBtn.classList.toggle('active', active);
+  dom.fullscreenBtn.setAttribute('aria-pressed', String(active));
+  dom.fullscreenBtn.title = active ? t().fullscreenExitTip : t().fullscreenEnterTip;
+  const enterIcon = dom.fullscreenBtn.querySelector('.icon-fs-enter');
+  const exitIcon = dom.fullscreenBtn.querySelector('.icon-fs-exit');
+  if (enterIcon) enterIcon.classList.toggle('hidden', active);
+  if (exitIcon) exitIcon.classList.toggle('hidden', !active);
+}
+
+async function toggleFullscreen() {
+  closeMobilePopovers();
+  const root = document.documentElement;
+  const reqFs = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+
+  if (isNativeFullscreen()) {
+    try { await exitFs.call(document); } catch { /* ignore */ }
+    if (isZenMode()) setZenMode(false);
+    return;
+  }
+
+  if (isZenMode()) {
+    setZenMode(false);
+    return;
+  }
+
+  if (reqFs) {
+    try {
+      await reqFs.call(root);
+      syncFullscreenUI();
+      setTimeout(() => renderer.resize(), 80);
+      return;
+    } catch {
+      // Fallback to edge-to-edge Zen fullscreen (e.g., restricted iframe / iOS Safari)
+    }
+  }
+  setZenMode(true);
+}
+
+if (dom.fullscreenBtn) {
+  dom.fullscreenBtn.addEventListener('click', () => {
+    toggleFullscreen();
+    triggerHaptic(5);
+  });
+}
+
+if (dom.zenExitBtn) {
+  dom.zenExitBtn.addEventListener('click', () => {
+    if (isNativeFullscreen()) {
+      const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFs) {
+        try { exitFs.call(document); } catch { /* ignore */ }
+      }
+    }
+    setZenMode(false);
+  });
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!isNativeFullscreen() && isZenMode()) {
+    setZenMode(false);
+  } else {
+    syncFullscreenUI();
+    renderer.resize();
+  }
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  syncFullscreenUI();
+  renderer.resize();
+});
+
 dom.clearBtn.addEventListener('click', () => {
   choreographer.cancel();
   engine.clear(true);
@@ -965,8 +1066,26 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.key === 'Escape' && renderer.transferState.active) {
-    closePaperTransferUI();
+  if (e.key === 'Escape') {
+    if (renderer.transferState.active) {
+      closePaperTransferUI();
+      return;
+    }
+    if (isZenMode()) {
+      setZenMode(false);
+      return;
+    }
+  }
+
+  if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    toggleFullscreen();
+    return;
+  }
+
+  if (e.key.toLowerCase() === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    setZenMode(!isZenMode());
     return;
   }
 

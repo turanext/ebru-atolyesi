@@ -65,6 +65,10 @@
       <button type="button" class="icon-btn desktop-only-btn" id="btn-redo" title="İleri Al (Cmd/Ctrl + Shift + Z)" disabled>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
       </button>
+      <button type="button" class="icon-btn" id="btn-fullscreen" title="Tam Ekran (F)" aria-pressed="false">
+        <svg class="icon-fs-enter" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <svg class="icon-fs-exit hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
       <button type="button" class="icon-btn danger" id="btn-clear" title="Tekneyi Temizle">
         <svg class="mobile-only-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
         <span id="clear-btn-label">Temizle</span>
@@ -173,6 +177,12 @@
       <button type="button" class="icon-btn" id="btn-return-tray">Tekneye Dön</button>
     </div>
   </div>
+
+  <!-- Floating exit pill shown only in distraction-free Zen fullscreen mode -->
+  <button type="button" class="zen-exit-btn hidden" id="btn-zen-exit" title="Arayüzü Göster (H / Esc)">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+    <span id="zen-exit-label">Araçlar</span>
+  </button>
 
   <!-- Subtle Gesture Toast (2-finger undo / 3-finger redo feedback) -->
   <div class="studio-toast" id="studio-toast" role="status" aria-live="polite"></div>

@@ -4,7 +4,7 @@
 // (caches app shell + Three.js ESM modules cleanly).
 // ============================================================================
 
-const CACHE_NAME = 'ebru-atolyesi-v2';
+const CACHE_NAME = 'ebru-atolyesi-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   './src/main.js',
   './src/physics.js',
   './src/renderer.js',
+  './src/orientation.js',
   './src/waterWave.js',
   './src/palettes.js',
   './src/presets.js',

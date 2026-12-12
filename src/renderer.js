@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { TRAY_ASPECT } from './physics.js';
 import { KITRE_BG } from './palettes.js';
+import { exportPixelToGLTexel } from './orientation.js';
 
 // Internal pigment texture resolution (2K desktop, crisp 1.5K mobile for smooth 60fps & battery)
 const DESKTOP_TEX_H = 1440;
@@ -228,6 +229,7 @@ void main() {
 const PAPER_VS = `
 uniform float uPhase1Lay;    // 0 -> 1: sheet descends & curls smoothly onto kitre
 uniform float uPhase3Peel;   // 0 -> 1: sheet peels off right edge & presents to camera
+uniform float uPortrait;     // 0.0 = landscape (0°), 1.0 = portrait (+90° CCW)
 varying vec2 vUv;
 varying float vLightFactor;
 
@@ -235,37 +237,39 @@ void main() {
   vUv = uv;
   vec3 pos = position;
 
+  // Screen horizontal coordinate [0=left..1=right] accounting for 90° portrait tray rotation
+  float screenX = mix(uv.x, 1.0 - uv.y, uPortrait);
+
   // Approximate local slope for gentle 3D studio paper shading
   float slopeX = 0.0;
 
   // Phase 1: Lower sheet onto tray from right to left with physical arc
   if (uPhase1Lay < 1.0) {
     float p = uPhase1Lay;
-    // Right side touches last; left side touches first
-    float contact = smoothstep(0.0, 1.0, (p * 1.45) - (1.0 - uv.x) * 0.45);
+    float contact = smoothstep(0.0, 1.0, (p * 1.45) - (1.0 - screenX) * 0.45);
     float lift = (1.0 - contact);
     float height = lift * lift * 0.34 + (1.0 - p) * 0.12;
     pos.z += height;
-    // Slight horizontal foreshortening while bowed
-    pos.x -= lift * lift * 0.06;
+    if (uPortrait > 0.5) {
+      pos.y += lift * lift * 0.06;
+    } else {
+      pos.x -= lift * lift * 0.06;
+    }
     slopeX -= lift * 0.45;
   }
 
   // Phase 3: Peel gracefully off the tray and float gently toward viewer
   if (uPhase3Peel > 0.0) {
     float p = uPhase3Peel;
-    // Smooth peel wave from right edge across to left edge, then settle flat facing viewer
     float peelWave = smoothstep(0.0, 0.65, p);
     float flatten = smoothstep(0.55, 1.0, p);
 
-    // During peeling, right side lifts first with graceful cylindrical curl
-    float edgeLift = smoothstep(0.0, 1.0, (peelWave * 1.65) - (1.0 - uv.x) * 0.65);
+    float edgeLift = smoothstep(0.0, 1.0, (peelWave * 1.65) - (1.0 - screenX) * 0.65);
     float curlArch = sin(edgeLift * 3.14159265) * (1.0 - flatten) * 0.14;
     float baseLift = mix(edgeLift * 0.24, 0.28, flatten);
     pos.z += baseLift + curlArch;
 
-    // Gentle bow in Y for tactile handmade paper realism
-    pos.z += sin(uv.x * 3.14159265) * 0.015 * flatten;
+    pos.z += sin(screenX * 3.14159265) * 0.015 * flatten;
     slopeX += cos(edgeLift * 3.14159265) * (1.0 - flatten) * 0.42;
   }
 
@@ -287,6 +291,7 @@ uniform sampler2D uPigmentTex;
 uniform vec2 uTexelSize;
 uniform float uSoak;     // 0 = dry cream paper, 1 = fully absorbed Ebru print
 uniform float uAlpha;    // overall opacity fade-in
+uniform float uPortrait; // 0.0 = landscape (flip u), 1.0 = portrait +90° CCW (flip v)
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -304,8 +309,12 @@ float noise(vec2 p) {
 }
 
 void main() {
-  // Real Ebru transfer is HORIZONTALLY MIRRORED onto the paper!
-  vec2 mirroredUv = vec2(1.0 - vUv.x, vUv.y);
+  // Real Ebru transfer is HORIZONTALLY MIRRORED on screen (Left <-> Right, Top stays Top!).
+  // In landscape (0°), u is screen horizontal -> flip vUv.x.
+  // In portrait (+90° CCW), v is screen horizontal and u is vertical -> flip vUv.y!
+  vec2 mirroredUv = uPortrait > 0.5
+    ? vec2(vUv.x, 1.0 - vUv.y)
+    : vec2(1.0 - vUv.x, vUv.y);
 
   // Subtle capillary ink absorption micro-blur (0.65 texel soft cotton bleed)
   vec2 px = uTexelSize * 0.85;
@@ -683,6 +692,7 @@ export class EbruStudioRenderer {
       uPhase3Peel: { value: 0 },
       uSoak: { value: 0 },
       uAlpha: { value: 0 },
+      uPortrait: { value: 0 },
     };
 
     this.paperMat = new THREE.ShaderMaterial({
@@ -712,6 +722,9 @@ export class EbruStudioRenderer {
     this.isPortraitTray = isPortrait;
     this.trayGroup.rotation.z = isPortrait ? Math.PI * 0.5 : 0;
     this.trayGroup.updateMatrixWorld(true);
+    if (this.paperUniforms) {
+      this.paperUniforms.uPortrait.value = isPortrait ? 1.0 : 0.0;
+    }
 
     // Measure actual top & bottom floating UI bars (in Zen mode, maximize tray edge-to-edge!)
     const isZen = document.body.classList.contains('zen-mode');
@@ -1017,21 +1030,24 @@ export class EbruStudioRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.threeRenderer.resetState();
 
-    // Flip vertically (OpenGL -> Canvas) AND mirror horizontally (authentic paper transfer!)
+    // Map directly into upright, horizontally-mirrored canvas coordinates using shared orientation math!
+    const isPortrait = this.isPortraitTray;
+    const rawW = isPortrait ? h : w;
+    const rawH = isPortrait ? w : h;
     const rawCanvas = document.createElement('canvas');
-    rawCanvas.width = w;
-    rawCanvas.height = h;
+    rawCanvas.width = rawW;
+    rawCanvas.height = rawH;
     const rawCtx = rawCanvas.getContext('2d');
-    const imgData = rawCtx.createImageData(w, h);
+    const imgData = rawCtx.createImageData(rawW, rawH);
     const dst = imgData.data;
 
-    for (let y = 0; y < h; y++) {
-      const srcRow = (h - 1 - y) * w * 4;
-      const dstRow = y * w * 4;
-      for (let x = 0; x < w; x++) {
-        const s = srcRow + (w - 1 - x) * 4;
-        const d = dstRow + x * 4;
-        const n = (((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) - 0.5) * 4.5;
+    for (let oy = 0; oy < rawH; oy++) {
+      const dstRow = oy * rawW * 4;
+      for (let ox = 0; ox < rawW; ox++) {
+        const { rx, ry } = exportPixelToGLTexel(ox, oy, w, h, isPortrait, true);
+        const s = (ry * w + rx) * 4;
+        const d = dstRow + ox * 4;
+        const n = (((Math.sin(ox * 12.9898 + oy * 78.233) * 43758.5453) % 1) - 0.5) * 4.5;
         dst[d] = Math.max(0, Math.min(255, pixels[s] + n));
         dst[d + 1] = Math.max(0, Math.min(255, pixels[s + 1] + n * 0.96));
         dst[d + 2] = Math.max(0, Math.min(255, pixels[s + 2] + n * 0.90));
@@ -1040,16 +1056,11 @@ export class EbruStudioRenderer {
     }
     rawCtx.putImageData(imgData, 0, 0);
 
-    // If exported while viewing in portrait mode on mobile, rotate print upright so it fits phone galleries naturally!
-    const pad = Math.round(h * 0.03);
+    // Composite onto warm cream cotton print sheet with subtle absorption softness
+    const pad = Math.round(Math.min(rawW, rawH) * 0.03);
     const outCanvas = document.createElement('canvas');
-    if (this.isPortraitTray) {
-      outCanvas.width = h + pad * 2;
-      outCanvas.height = w + pad * 2;
-    } else {
-      outCanvas.width = w + pad * 2;
-      outCanvas.height = h + pad * 2;
-    }
+    outCanvas.width = rawW + pad * 2;
+    outCanvas.height = rawH + pad * 2;
     const outCtx = outCanvas.getContext('2d');
 
     outCtx.fillStyle = '#F3EDE2';
@@ -1057,13 +1068,7 @@ export class EbruStudioRenderer {
 
     outCtx.save();
     outCtx.filter = 'blur(0.45px)';
-    if (this.isPortraitTray) {
-      outCtx.translate(outCanvas.width / 2, outCanvas.height / 2);
-      outCtx.rotate(-Math.PI / 2);
-      outCtx.drawImage(rawCanvas, -w / 2, -h / 2, w, h);
-    } else {
-      outCtx.drawImage(rawCanvas, pad, pad, w, h);
-    }
+    outCtx.drawImage(rawCanvas, pad, pad, rawW, rawH);
     outCtx.restore();
     return outCanvas;
   }

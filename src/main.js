@@ -8,6 +8,7 @@ import { WaterWaveSim } from './waterWave.js';
 import { EbruStudioRenderer } from './renderer.js';
 import { PALETTES, createCustomPigment } from './palettes.js';
 import { PresetChoreographer } from './presets.js';
+import { getCombAxisForScreenMode } from './orientation.js';
 import { TRANSLATIONS, SUPPORTED_LANGS, detectInitialLang, saveLang, getPigmentText } from './i18n.js';
 
 // Tool IDs matching shader uToolType
@@ -437,17 +438,10 @@ function selectTool(toolId) {
 }
 
 function syncCombAxisForMode() {
-  // Respect 90° portrait tray rotation so "Horizontal / Vertical" always match screen axes!
-  const portrait = renderer.isPortraitTray;
-  if (state.combMode === 'vertical') {
-    // Swept horizontally across screen -> comb bar is vertical on screen
-    pointer.combAxisX = portrait ? 1 : 0;
-    pointer.combAxisY = portrait ? 0 : 1;
-    pointer.combPhase = 0;
-  } else if (state.combMode === 'horizontal') {
-    // Swept vertically down screen -> comb bar is horizontal on screen
-    pointer.combAxisX = portrait ? 0 : 1;
-    pointer.combAxisY = portrait ? 1 : 0;
+  const axis = getCombAxisForScreenMode(state.combMode, renderer.isPortraitTray);
+  if (axis) {
+    pointer.combAxisX = axis.x;
+    pointer.combAxisY = axis.y;
     pointer.combPhase = 0;
   }
   dom.combModeButtons.forEach((b) => {

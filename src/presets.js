@@ -222,14 +222,16 @@ export class PresetChoreographer {
     this._start(tasks, onComplete);
   }
 
-  // 4. OSMANLI LALESİ (Traditional Ottoman Ebru Tulip!)
-  runLale(paletteColors, onComplete = null) {
+  // 4. OSMANLI LALESİ (Traditional Ottoman Ebru Tulip — upright on BOTH desktop & portrait mobile!)
+  runLale(paletteColors, onComplete = null, isPortrait = false) {
     this.engine.saveSnapshot();
     this.engine.clear(false);
     const W = TRAY_ASPECT;
-    const cx = W * 0.5;
     const tasks = [];
     const c = (idx) => paletteColors[idx % paletteColors.length];
+
+    // Map screen-upright (dx from center, sy 0=bottom..1=top) into tray coordinates
+    const mapPt = (dx, sy) => (isPortrait ? [sy * W, 0.5 - dx] : [W * 0.5 + dx, sy]);
 
     const sky = c(3);       // Soft sky blue
     const sage = c(7);      // Soft sage
@@ -256,64 +258,73 @@ export class PresetChoreographer {
       }
     }
 
-    // Gentle Gelgit softening sweep across background
+    // Gentle Gelgit softening sweep horizontally across screen
     const bgSweep = t + 0.25;
     this._pushStroke(
       tasks, bgSweep, bgSweep + 0.5, 22,
-      (u) => [-0.08 + (W + 0.16) * u, 0.5],
-      (x0, y0, x1, y1) => this.engine.applyCombStroke(x0, y0, x1, y1, 0.14, 0, 1, 0, { inertia: 0.15, ripple: false })
+      (u) => (isPortrait ? [W * 0.5, 1.08 - 1.16 * u] : [-0.08 + (W + 0.16) * u, 0.5]),
+      (x0, y0, x1, y1) => this.engine.applyCombStroke(
+        x0, y0, x1, y1, 0.14,
+        isPortrait ? 1 : 0, isPortrait ? 0 : 1, 0,
+        { inertia: 0.15, ripple: false }
+      )
     );
 
     // 2. Place Green Stem & Leaf Drops and sculpt gracefully!
     const stemT = bgSweep + 0.56;
+    const [s1x, s1y] = mapPt(0, 0.34);
+    const [s2x, s2y] = mapPt(-0.01, 0.22);
     tasks.push({
       time: stemT,
-      fn: () => this.engine.addDrop(cx, 0.34, 0.075, green, { tau: 0.07, organicStrength: 0.30 }),
+      fn: () => this.engine.addDrop(s1x, s1y, 0.075, green, { tau: 0.07, organicStrength: 0.30 }),
     });
     tasks.push({
       time: stemT + 0.18,
-      fn: () => this.engine.addDrop(cx - 0.01, 0.22, 0.068, green, { tau: 0.07, organicStrength: 0.30 }),
+      fn: () => this.engine.addDrop(s2x, s2y, 0.068, green, { tau: 0.07, organicStrength: 0.30 }),
     });
 
     // Pull elegant curving stem down to the bottom of the tray
     this._pushStroke(
       tasks, stemT + 0.38, stemT + 0.68, 22,
-      (u) => [cx - 0.008 + Math.sin(u * Math.PI) * 0.022, 0.34 - u * 0.30],
+      (u) => mapPt(-0.008 + Math.sin(u * Math.PI) * 0.022, 0.34 - u * 0.30),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.032, { inertia: 0.10 })
     );
 
     // Pull left sweeping Ottoman tulip leaf upward from lower stem
     this._pushStroke(
       tasks, stemT + 0.72, stemT + 1.02, 22,
-      (u) => [cx - 0.02 - u * 0.20, 0.21 + Math.pow(u, 0.85) * 0.36],
+      (u) => mapPt(-0.02 - u * 0.20, 0.21 + Math.pow(u, 0.85) * 0.36),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.036, { inertia: 0.10 })
     );
 
     // Pull right sweeping Ottoman tulip leaf upward from lower stem
     this._pushStroke(
       tasks, stemT + 1.06, stemT + 1.36, 22,
-      (u) => [cx + 0.02 + u * 0.19, 0.20 + Math.pow(u, 0.85) * 0.33],
+      (u) => mapPt(0.02 + u * 0.19, 0.20 + Math.pow(u, 0.85) * 0.33),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.036, { inertia: 0.10 })
     );
 
     // 3. Place Concentric Tulip Bud Drops above the calyx (Crimson -> Rose -> Ivory -> Ochre)
     const budY = 0.56;
     const budT = stemT + 1.46;
+    const [b1x, b1y] = mapPt(0, budY);
+    const [b2x, b2y] = mapPt(0, budY + 0.01);
+    const [b3x, b3y] = mapPt(0, budY + 0.015);
     tasks.push({
       time: budT,
-      fn: () => this.engine.addDrop(cx, budY, 0.145, crimson, { tau: 0.08, organicStrength: 0.25 }),
+      fn: () => this.engine.addDrop(b1x, b1y, 0.145, crimson, { tau: 0.08, organicStrength: 0.25 }),
     });
     tasks.push({
       time: budT + 0.28,
-      fn: () => this.engine.addDrop(cx, budY + 0.01, 0.095, pink, { tau: 0.075, organicStrength: 0.25 }),
+      fn: () => this.engine.addDrop(b2x, b2y, 0.095, pink, { tau: 0.075, organicStrength: 0.25 }),
     });
     tasks.push({
       time: budT + 0.54,
-      fn: () => this.engine.addDrop(cx, budY + 0.015, 0.055, ivory, { tau: 0.07, organicStrength: 0.2 }),
+      fn: () => this.engine.addDrop(b3x, b3y, 0.055, ivory, { tau: 0.07, organicStrength: 0.2 }),
     });
     tasks.push({
       time: budT + 0.78,
-      fn: () => this.engine.addDrop(cx, budY + 0.015, 0.028, ochre, { tau: 0.065, organicStrength: 0.2 }),
+      fn: () => this.engine.addDrop(b3x, b3y, 0.028, ochre, { tau: 0.065, organicStrength: 0.2 }),
     });
 
     // 4. Sculpt the classic 3-pointed Ottoman Tulip Crown with fine Biz strokes!
@@ -322,33 +333,33 @@ export class PresetChoreographer {
     // Pull center tulip tip gracefully upward
     this._pushStroke(
       tasks, sculptT, sculptT + 0.34, 22,
-      (u) => [cx, budY - 0.03 + u * 0.31],
+      (u) => mapPt(0, budY - 0.03 + u * 0.31),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.034, { inertia: 0.14 })
     );
 
     // Pull left flared petal tip
     this._pushStroke(
       tasks, sculptT + 0.38, sculptT + 0.70, 22,
-      (u) => [cx - 0.045 - u * 0.115, budY - 0.01 + u * 0.26],
+      (u) => mapPt(-0.045 - u * 0.115, budY - 0.01 + u * 0.26),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.030, { inertia: 0.14 })
     );
 
     // Pull right flared petal tip
     this._pushStroke(
       tasks, sculptT + 0.74, sculptT + 1.06, 22,
-      (u) => [cx + 0.045 + u * 0.115, budY - 0.01 + u * 0.26],
+      (u) => mapPt(0.045 + u * 0.115, budY - 0.01 + u * 0.26),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.030, { inertia: 0.14 })
     );
 
     // Delicate inner vein accents from tulip base toward petal tips
     this._pushStroke(
       tasks, sculptT + 1.12, sculptT + 1.36, 16,
-      (u) => [cx - 0.018 - u * 0.048, budY - 0.08 + u * 0.27],
+      (u) => mapPt(-0.018 - u * 0.048, budY - 0.08 + u * 0.27),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.015, { inertia: 0.08 })
     );
     this._pushStroke(
       tasks, sculptT + 1.40, sculptT + 1.64, 16,
-      (u) => [cx + 0.018 + u * 0.048, budY - 0.08 + u * 0.27],
+      (u) => mapPt(0.018 + u * 0.048, budY - 0.08 + u * 0.27),
       (x0, y0, x1, y1) => this.engine.applyStylusStroke(x0, y0, x1, y1, 0.015, { inertia: 0.08 })
     );
 

@@ -9,7 +9,14 @@
 import * as THREE from 'three';
 import { TRAY_ASPECT } from './physics.js';
 import { KITRE_BG } from './palettes.js';
-import { exportPixelToGLTexel } from './orientation.js';
+import {
+  createDefaultPaperTransform,
+  applyScreenFlipX,
+  applyScreenFlipY,
+  applyScreenRotateCW,
+  getExportDimensions,
+  exportPixelToGLTexel,
+} from './orientation.js';
 
 // Internal pigment texture resolution (2K desktop, crisp 1.5K mobile for smooth 60fps & battery)
 const DESKTOP_TEX_H = 1440;
@@ -291,7 +298,9 @@ uniform sampler2D uPigmentTex;
 uniform vec2 uTexelSize;
 uniform float uSoak;     // 0 = dry cream paper, 1 = fully absorbed Ebru print
 uniform float uAlpha;    // overall opacity fade-in
-uniform float uPortrait; // 0.0 = landscape (flip u), 1.0 = portrait +90° CCW (flip v)
+uniform float uPortrait; // 0.0 = landscape, 1.0 = portrait (+90° CCW)
+uniform float uFlipX;    // 1.0 = horizontally mirrored (real Ebru default), 0.0 = un-mirrored
+uniform float uFlipY;    // 1.0 = vertically flipped, 0.0 = upright
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -309,12 +318,12 @@ float noise(vec2 p) {
 }
 
 void main() {
-  // Real Ebru transfer is HORIZONTALLY MIRRORED on screen (Left <-> Right, Top stays Top!).
-  // In landscape (0°), u is screen horizontal -> flip vUv.x.
-  // In portrait (+90° CCW), v is screen horizontal and u is vertical -> flip vUv.y!
+  // Exact D4 mirror/flip matching computePaperMirrorUV in src/orientation.js
+  // Landscape (0°): u = horizontal (uFlipX), v = vertical (uFlipY)
+  // Portrait (+90° CCW): v = horizontal (uFlipX), u = vertical (uFlipY)
   vec2 mirroredUv = uPortrait > 0.5
-    ? vec2(vUv.x, 1.0 - vUv.y)
-    : vec2(1.0 - vUv.x, vUv.y);
+    ? vec2(mix(vUv.x, 1.0 - vUv.x, uFlipY), mix(vUv.y, 1.0 - vUv.y, uFlipX))
+    : vec2(mix(vUv.x, 1.0 - vUv.x, uFlipX), mix(vUv.y, 1.0 - vUv.y, uFlipY));
 
   // Subtle capillary ink absorption micro-blur (0.65 texel soft cotton bleed)
   vec2 px = uTexelSize * 0.85;
@@ -425,7 +434,14 @@ export class EbruStudioRenderer {
       if (options.onContextRestored) options.onContextRestored();
     });
 
-    // Paper transfer animation state
+    // Paper transfer animation & interactive flip/rotate state
+    this.paperTransform = createDefaultPaperTransform();
+    this.paperRotCurr = 0;
+    this.paperRotTarget = 0;
+    this.paperScaleCurr = 1;
+    this.paperScaleTarget = 1;
+    this.paperRotatedFitScale = 1 / TRAY_ASPECT;
+
     this.transferState = {
       active: false,
       phase: 'idle', // 'animating' | 'showing' | 'closing' | 'idle'
@@ -693,6 +709,8 @@ export class EbruStudioRenderer {
       uSoak: { value: 0 },
       uAlpha: { value: 0 },
       uPortrait: { value: 0 },
+      uFlipX: { value: 1 },
+      uFlipY: { value: 0 },
     };
 
     this.paperMat = new THREE.ShaderMaterial({
@@ -708,6 +726,18 @@ export class EbruStudioRenderer {
     this.paperMesh.position.set(0, 0, 0.015);
     this.paperMesh.visible = false;
     this.trayGroup.add(this.paperMesh);
+
+    // Soft dark studio backdrop behind lifted 3D paper sheet so rotated prints pop cleanly
+    this.paperBackdropMat = new THREE.MeshBasicMaterial({
+      color: 0x120f0d,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.paperBackdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), this.paperBackdropMat);
+    this.paperBackdropMesh.position.set(0, 0, 0.14);
+    this.paperBackdropMesh.visible = false;
+    this.trayGroup.add(this.paperBackdropMesh);
   }
 
   // Fit the 3D Ebru tray cleanly inside the viewport (auto-rotates 90 deg on portrait phones!)
@@ -768,6 +798,18 @@ export class EbruStudioRenderer {
     this.camera.position.set(0, -worldShiftY, camZ);
     this.camera.lookAt(0, -worldShiftY, 0);
     this.camera.updateProjectionMatrix();
+
+    // Compute exact scale factor so a 90°-rotated paper sheet fits cleanly inside the viewport!
+    const distPaper = Math.max(0.5, camZ - 0.30);
+    const visHAtPaper = 2 * distPaper * tanHalfV * (availH / h);
+    const visWAtPaper = 2 * distPaper * tanHalfH * (availW / w);
+    // When paper rotates 90° relative to trayGroup, its width/height swap relative to unrotated tray
+    const rotPaperW = isPortrait ? TRAY_W : TRAY_H;
+    const rotPaperH = isPortrait ? TRAY_H : TRAY_W;
+    this.paperRotatedFitScale = Math.min(1.0, (visWAtPaper * 0.96) / rotPaperW, (visHAtPaper * 0.94) / rotPaperH);
+    if (this.paperTransform && (this.paperTransform.rotateTurns & 1) === 1) {
+      this.paperScaleTarget = this.paperRotatedFitScale;
+    }
   }
 
   // Convert screen client (x, y) to exact tray physics coordinates { x: [0..aspect], y: [0..1], inside: bool }
@@ -937,14 +979,51 @@ export class EbruStudioRenderer {
   }
 
   // --------------------------------------------------------------------------
-  // 3D PAPER TRANSFER ANIMATION CONTROLS ("Kağıda Al")
+  // 3D PAPER TRANSFER ANIMATION & INTERACTIVE FLIP / ROTATE CONTROLS
   // --------------------------------------------------------------------------
+  _syncPaperTransformUniforms() {
+    this.paperUniforms.uFlipX.value = this.paperTransform.flipX ? 1.0 : 0.0;
+    this.paperUniforms.uFlipY.value = this.paperTransform.flipY ? 1.0 : 0.0;
+    const odd = (this.paperTransform.rotateTurns & 1) === 1;
+    this.paperScaleTarget = odd ? this.paperRotatedFitScale : 1.0;
+  }
+
+  flipPaperHorizontal() {
+    this.paperTransform = applyScreenFlipX(this.paperTransform);
+    this._syncPaperTransformUniforms();
+    return this.paperTransform;
+  }
+
+  flipPaperVertical() {
+    this.paperTransform = applyScreenFlipY(this.paperTransform);
+    this._syncPaperTransformUniforms();
+    return this.paperTransform;
+  }
+
+  rotatePaperCW() {
+    this.paperTransform = applyScreenRotateCW(this.paperTransform);
+    this.paperRotTarget -= Math.PI * 0.5; // Always spin smoothly 90° clockwise
+    this._syncPaperTransformUniforms();
+    return this.paperTransform;
+  }
+
   startPaperTransfer(onRevealReady = null) {
+    this.paperTransform = createDefaultPaperTransform();
+    this.paperRotCurr = 0;
+    this.paperRotTarget = 0;
+    this.paperScaleCurr = 1;
+    this.paperScaleTarget = 1;
+    this.paperMesh.rotation.z = 0;
+    this.paperMesh.scale.set(1, 1, 1);
+    this._syncPaperTransformUniforms();
+
     this.transferState.active = true;
     this.transferState.phase = 'animating';
     this.transferState.time = 0;
     this.transferState.onRevealReady = onRevealReady;
     this.paperMesh.visible = true;
+    this.paperBackdropMesh.visible = true;
+    this.paperBackdropMat.opacity = 0;
     this.paperUniforms.uPhase1Lay.value = 0;
     this.paperUniforms.uPhase3Peel.value = 0;
     this.paperUniforms.uSoak.value = 0;
@@ -955,10 +1034,31 @@ export class EbruStudioRenderer {
     this.transferState.active = false;
     this.transferState.phase = 'idle';
     this.paperMesh.visible = false;
+    this.paperBackdropMesh.visible = false;
+    this.paperBackdropMat.opacity = 0;
+    this.paperMesh.rotation.z = 0;
+    this.paperMesh.scale.set(1, 1, 1);
   }
 
   _updatePaperTransfer(dt) {
-    if (!this.transferState.active || this.transferState.phase !== 'animating') return;
+    if (!this.transferState.active) return;
+
+    // Smoothly interpolate interactive 90° rotation & fit scaling
+    const damp = 1 - Math.exp(-dt * 12);
+    if (Math.abs(this.paperRotTarget - this.paperRotCurr) > 0.0005) {
+      this.paperRotCurr += (this.paperRotTarget - this.paperRotCurr) * damp;
+    } else {
+      this.paperRotCurr = this.paperRotTarget;
+    }
+    if (Math.abs(this.paperScaleTarget - this.paperScaleCurr) > 0.0005) {
+      this.paperScaleCurr += (this.paperScaleTarget - this.paperScaleCurr) * damp;
+    } else {
+      this.paperScaleCurr = this.paperScaleTarget;
+    }
+    this.paperMesh.rotation.z = this.paperRotCurr;
+    this.paperMesh.scale.set(this.paperScaleCurr, this.paperScaleCurr, 1);
+
+    if (this.transferState.phase !== 'animating') return;
 
     const prevT = this.transferState.time;
     this.transferState.time = Math.min(this.transferState.duration, prevT + dt);
@@ -986,7 +1086,10 @@ export class EbruStudioRenderer {
     this.paperUniforms.uSoak.value = easeInOutCubic((p - 0.30) / 0.32);
 
     // Phase 3 (0.62 -> 1.00): Graceful peel off the tray toward camera
-    this.paperUniforms.uPhase3Peel.value = easeInOutCubic((p - 0.62) / 0.38);
+    const peelVal = easeInOutCubic((p - 0.62) / 0.38);
+    this.paperUniforms.uPhase3Peel.value = peelVal;
+    // Gently dim the tray behind the lifted paper so rotated prints stand out cleanly
+    this.paperBackdropMat.opacity = Math.max(0, (peelVal - 0.35) / 0.65) * 0.86;
 
     if (p >= 1.0) {
       this.transferState.phase = 'showing';
@@ -1030,10 +1133,14 @@ export class EbruStudioRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.threeRenderer.resetState();
 
-    // Map directly into upright, horizontally-mirrored canvas coordinates using shared orientation math!
+    // Map directly into transformed canvas coordinates matching 3D paper preview (flipX, flipY, rotateTurns)!
     const isPortrait = this.isPortraitTray;
-    const rawW = isPortrait ? h : w;
-    const rawH = isPortrait ? w : h;
+    const { width: rawW, height: rawH } = getExportDimensions(
+      w,
+      h,
+      isPortrait,
+      this.paperTransform.rotateTurns
+    );
     const rawCanvas = document.createElement('canvas');
     rawCanvas.width = rawW;
     rawCanvas.height = rawH;
@@ -1044,7 +1151,7 @@ export class EbruStudioRenderer {
     for (let oy = 0; oy < rawH; oy++) {
       const dstRow = oy * rawW * 4;
       for (let ox = 0; ox < rawW; ox++) {
-        const { rx, ry } = exportPixelToGLTexel(ox, oy, w, h, isPortrait, true);
+        const { rx, ry } = exportPixelToGLTexel(ox, oy, w, h, isPortrait, this.paperTransform);
         const s = (ry * w + rx) * 4;
         const d = dstRow + ox * 4;
         const n = (((Math.sin(ox * 12.9898 + oy * 78.233) * 43758.5453) % 1) - 0.5) * 4.5;

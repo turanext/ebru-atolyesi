@@ -171,6 +171,18 @@
   <div class="transfer-overlay hidden" id="transfer-overlay">
     <div class="transfer-status" id="transfer-status">Kağıt kitre yüzeyine yatırılıyor...</div>
     <div class="transfer-actions hidden" id="transfer-actions">
+      <div class="paper-transform-group" role="group" aria-label="Baskı Yönü">
+        <button type="button" class="icon-btn paper-xform-btn" id="btn-paper-flip-x" title="Yatay Çevir (Ayna / Birebir)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7l-5 5 5 5V7z"/><path d="M16 7l5 5-5 5V7z"/></svg>
+        </button>
+        <button type="button" class="icon-btn paper-xform-btn" id="btn-paper-flip-y" title="Dikey Çevir (Üst / Alt)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M7 8l5-5 5 5H7z"/><path d="M7 16l5 5 5-5H7z"/></svg>
+        </button>
+        <button type="button" class="icon-btn paper-xform-btn" id="btn-paper-rotate" title="90° Döndür">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        </button>
+      </div>
+      <div class="transfer-divider"></div>
       <span class="transfer-caption" id="transfer-caption">Ebru kağıda alındı (ayna yansımalı)</span>
       <button type="button" class="cta-btn hidden" id="btn-share-png">Paylaş</button>
       <button type="button" class="cta-btn" id="btn-download-png">2K PNG İndir</button>

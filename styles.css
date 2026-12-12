@@ -597,6 +597,30 @@ input[type="range"].studio-slider::-moz-range-thumb {
   padding: 0 8px 0 4px;
 }
 
+.paper-transform-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.paper-xform-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.paper-xform-btn.active {
+  border-color: var(--border-brass);
+  color: var(--accent-brass);
+  background: rgba(212, 170, 102, 0.16);
+}
+
+.transfer-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+}
+
 /* Hide bottom studio dock cleanly during 3D Paper Transfer preview */
 body.transfer-mode .bottom-dock {
   opacity: 0;
@@ -1073,6 +1097,15 @@ body.zen-mode .bottom-dock {
     width: auto;
     padding: 0 14px;
     height: 36px;
+  }
+
+  .transfer-actions .paper-xform-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .transfer-divider {
+    display: none;
   }
 
   .transfer-actions .cta-btn {

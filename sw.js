@@ -4,7 +4,7 @@
 // (caches app shell + Three.js ESM modules cleanly).
 // ============================================================================
 
-const CACHE_NAME = 'ebru-atolyesi-v3';
+const CACHE_NAME = 'ebru-atolyesi-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -52,7 +52,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stale-while-revalidate for fast offline-first painting with automatic updates
+// Same-origin app files: Network-First (always fresh on reload, offline cache fallback!)
+// Versioned CDN files (Three.js, fonts): Cache-First for instant startup
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -65,6 +66,21 @@ self.addEventListener('fetch', (event) => {
     url.hostname === 'fonts.gstatic.com';
 
   if (!isSameOrigin && !isTrustedCDN) return;
+
+  if (isSameOrigin) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {

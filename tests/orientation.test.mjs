@@ -5,8 +5,13 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  createDefaultPaperTransform,
+  applyScreenFlipX,
+  applyScreenFlipY,
+  applyScreenRotateCW,
   trayUVToScreen,
   computePaperMirrorUV,
+  getExportDimensions,
   exportPixelToGLTexel,
   getCombAxisForScreenMode,
 } from '../src/orientation.js';
@@ -21,7 +26,7 @@ function assertClose(actual, expected, msg) {
   );
 }
 
-// Helper: evaluate a synthetic 4-quadrant painting defined in SCREEN space
+// Synthetic 4-quadrant painting defined in SCREEN space:
 // Top-Left = RED, Top-Right = GREEN, Bottom-Left = BLUE, Bottom-Right = YELLOW
 function screenQuadrantColor(sx, sy) {
   const top = sy >= 0.5;
@@ -32,19 +37,62 @@ function screenQuadrantColor(sx, sy) {
   return 'YELLOW';
 }
 
-// Evaluate what color lives at texture UV (u, v) when painted while viewing in `isPortrait`
 function sampleTrayTexture(u, v, isPortrait) {
   const { sx, sy } = trayUVToScreen(u, v, isPortrait);
   return screenQuadrantColor(sx, sy);
 }
 
-test('Landscape (0°): 3D Paper Transfer mirrors horizontally and keeps Top at Top', () => {
+// Helper: sample the 4 quadrants [TL, TR, BL, BR] of exported PNG under any transform
+function sampleExportQuadrants(isPortrait, transform) {
+  const texW = 20;
+  const texH = 14;
+  const glGrid = Array.from({ length: texH }, (_, ry) =>
+    Array.from({ length: texW }, (_, rx) => {
+      const u = (rx + 0.5) / texW;
+      const v = (ry + 0.5) / texH;
+      return sampleTrayTexture(u, v, isPortrait);
+    })
+  );
+
+  const { width: outW, height: outH } = getExportDimensions(
+    texW,
+    texH,
+    isPortrait,
+    transform.rotateTurns
+  );
+
+  const pick = (fx, fy) => {
+    const ox = Math.floor(outW * fx);
+    const oy = Math.floor(outH * fy);
+    const { rx, ry } = exportPixelToGLTexel(ox, oy, texW, texH, isPortrait, transform);
+    assert.ok(rx >= 0 && rx < texW, `rx out of bounds: ${rx}`);
+    assert.ok(ry >= 0 && ry < texH, `ry out of bounds: ${ry}`);
+    return glGrid[ry][rx];
+  };
+
+  return {
+    outW,
+    outH,
+    TL: pick(0.2, 0.2),
+    TR: pick(0.8, 0.2),
+    BL: pick(0.2, 0.8),
+    BR: pick(0.8, 0.8),
+  };
+}
+
+// Reference 2x2 quadrant transform operations in viewer screen space:
+// Original tray screen quadrants: { TL: RED, TR: GREEN, BL: BLUE, BR: YELLOW }
+const flipQuadsX = (q) => ({ TL: q.TR, TR: q.TL, BL: q.BR, BR: q.BL });
+const flipQuadsY = (q) => ({ TL: q.BL, TR: q.BR, BL: q.TL, BR: q.TR });
+const rotateQuadsCW = (q) => ({ TL: q.BL, TR: q.TL, BL: q.BR, BR: q.TR });
+
+test('Landscape (0°): Default Paper Transfer mirrors horizontally and keeps Top at Top', () => {
   const testUVs = [
-    [0.15, 0.85], // Screen Top-Left
-    [0.85, 0.85], // Screen Top-Right
-    [0.15, 0.15], // Screen Bottom-Left
-    [0.85, 0.15], // Screen Bottom-Right
-    [0.23, 0.71], // Asymmetric interior point
+    [0.15, 0.85],
+    [0.85, 0.85],
+    [0.15, 0.15],
+    [0.85, 0.15],
+    [0.23, 0.71],
   ];
 
   for (const [u, v] of testUVs) {
@@ -52,19 +100,18 @@ test('Landscape (0°): 3D Paper Transfer mirrors horizontally and keeps Top at T
     const sampledUV = computePaperMirrorUV(u, v, false);
     const sourceScreen = trayUVToScreen(sampledUV.u, sampledUV.v, false);
 
-    // Horizontal mirror: sx flips (1 - sx), vertical sy MUST NOT flip!
     assertClose(sourceScreen.sx, 1 - screenBefore.sx, `Landscape sx mirror at (${u},${v})`);
     assertClose(sourceScreen.sy, screenBefore.sy, `Landscape sy preserved at (${u},${v})`);
   }
 });
 
-test('Portrait Mobile (+90° CCW): 3D Paper Transfer mirrors horizontally and NEVER flips upside down', () => {
+test('Portrait Mobile (+90° CCW): Default Paper Transfer mirrors horizontally and NEVER flips upside down', () => {
   const testUVs = [
-    [0.85, 0.85], // Screen Top-Left (u=0.85 -> sy=0.85, v=0.85 -> sx=0.15)
-    [0.85, 0.15], // Screen Top-Right (u=0.85 -> sy=0.85, v=0.15 -> sx=0.85)
-    [0.15, 0.85], // Screen Bottom-Left (u=0.15 -> sy=0.15, v=0.85 -> sx=0.15)
-    [0.15, 0.15], // Screen Bottom-Right (u=0.15 -> sy=0.15, v=0.15 -> sx=0.85)
-    [0.77, 0.31], // Asymmetric interior point
+    [0.85, 0.85], // Screen Top-Left
+    [0.85, 0.15], // Screen Top-Right
+    [0.15, 0.85], // Screen Bottom-Left
+    [0.15, 0.15], // Screen Bottom-Right
+    [0.77, 0.31], // Asymmetric point
   ];
 
   for (const [u, v] of testUVs) {
@@ -72,64 +119,82 @@ test('Portrait Mobile (+90° CCW): 3D Paper Transfer mirrors horizontally and NE
     const sampledUV = computePaperMirrorUV(u, v, true);
     const sourceScreen = trayUVToScreen(sampledUV.u, sampledUV.v, true);
 
-    // Horizontal mirror on portrait phone: sx flips (1 - sx), sy MUST stay identical (not upside down!)
     assertClose(sourceScreen.sx, 1 - screenBefore.sx, `Portrait sx mirror at (${u},${v})`);
     assertClose(sourceScreen.sy, screenBefore.sy, `Portrait sy MUST NOT flip at (${u},${v})`);
   }
-
-  // Explicit 4-quadrant check on portrait screen:
-  // Top-Left on paper (u=0.85, v=0.85) must show GREEN (original Top-Right), NOT BLUE or YELLOW!
-  const paperTopLeft = computePaperMirrorUV(0.85, 0.85, true);
-  assert.equal(sampleTrayTexture(paperTopLeft.u, paperTopLeft.v, true), 'GREEN');
-
-  // Top-Right on paper (u=0.85, v=0.15) must show RED (original Top-Left)!
-  const paperTopRight = computePaperMirrorUV(0.85, 0.15, true);
-  assert.equal(sampleTrayTexture(paperTopRight.u, paperTopRight.v, true), 'RED');
-
-  // Bottom-Left on paper (u=0.15, v=0.85) must show YELLOW (original Bottom-Right)!
-  const paperBottomLeft = computePaperMirrorUV(0.15, 0.85, true);
-  assert.equal(sampleTrayTexture(paperBottomLeft.u, paperBottomLeft.v, true), 'YELLOW');
-
-  // Bottom-Right on paper (u=0.15, v=0.15) must show BLUE (original Bottom-Left)!
-  const paperBottomRight = computePaperMirrorUV(0.15, 0.15, true);
-  assert.equal(sampleTrayTexture(paperBottomRight.u, paperBottomRight.v, true), 'BLUE');
 });
 
-test('2K PNG Export pixel mapping matches 3D paper mirror in BOTH Landscape and Portrait', () => {
-  const texW = 20;
-  const texH = 14;
+test('Interactive Flip X / Flip Y / Rotate 90° CW match viewer screen expectations in BOTH Landscape and Portrait', () => {
+  const orig = { TL: 'RED', TR: 'GREEN', BL: 'BLUE', BR: 'YELLOW' };
 
   for (const isPortrait of [false, true]) {
-    // Build synthetic GL readPixels buffer (ry=0 is bottom v=0, ry=texH-1 is top v=1)
-    const glGrid = Array.from({ length: texH }, (_, ry) =>
-      Array.from({ length: texW }, (_, rx) => {
-        const u = (rx + 0.5) / texW;
-        const v = (ry + 0.5) / texH;
-        return sampleTrayTexture(u, v, isPortrait);
-      })
+    const mode = isPortrait ? 'Portrait' : 'Landscape';
+
+    // 1. Default transfer = horizontal mirror of original tray
+    let tf = createDefaultPaperTransform();
+    let expected = flipQuadsX(orig);
+    let actual = sampleExportQuadrants(isPortrait, tf);
+    assert.deepEqual(
+      { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+      expected,
+      `${mode}: default mirrored transfer`
     );
 
-    const outW = isPortrait ? texH : texW;
-    const outH = isPortrait ? texW : texH;
+    // 2. Click Flip X -> restores exact un-mirrored 1:1 tray view!
+    tf = applyScreenFlipX(tf);
+    expected = flipQuadsX(expected);
+    actual = sampleExportQuadrants(isPortrait, tf);
+    assert.deepEqual(
+      { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+      orig,
+      `${mode}: Flip X restores 1:1 original`
+    );
 
-    // Sample quadrant centers of exported PNG (ox=left->right, oy=top->bottom)
-    const samplePNG = (ox, oy) => {
-      const { rx, ry } = exportPixelToGLTexel(ox, oy, texW, texH, isPortrait, true);
-      assert.ok(rx >= 0 && rx < texW, `rx out of bounds: ${rx}`);
-      assert.ok(ry >= 0 && ry < texH, `ry out of bounds: ${ry}`);
-      return glGrid[ry][rx];
-    };
+    // 3. Click Rotate 90° CW -> quadrants rotate CW AND width/height swap!
+    const prevW = actual.outW;
+    const prevH = actual.outH;
+    tf = applyScreenRotateCW(tf);
+    expected = rotateQuadsCW(expected);
+    actual = sampleExportQuadrants(isPortrait, tf);
+    assert.equal(actual.outW, prevH, `${mode}: Rotate 90° swaps width`);
+    assert.equal(actual.outH, prevW, `${mode}: Rotate 90° swaps height`);
+    assert.deepEqual(
+      { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+      expected,
+      `${mode}: Rotate 90° CW quadrants`
+    );
 
-    const leftX = Math.floor(outW * 0.2);
-    const rightX = Math.floor(outW * 0.8);
-    const topY = Math.floor(outH * 0.2);
-    const botY = Math.floor(outH * 0.8);
+    // 4. Click Flip X AFTER 90° rotation -> must flip horizontally RELATIVE TO VIEWER SCREEN!
+    tf = applyScreenFlipX(tf);
+    expected = flipQuadsX(expected);
+    actual = sampleExportQuadrants(isPortrait, tf);
+    assert.deepEqual(
+      { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+      expected,
+      `${mode}: Screen-relative Flip X after 90° rotate`
+    );
 
-    const modeLabel = isPortrait ? 'Portrait' : 'Landscape';
-    assert.equal(samplePNG(leftX, topY), 'GREEN', `${modeLabel} PNG Top-Left should mirror Top-Right (GREEN)`);
-    assert.equal(samplePNG(rightX, topY), 'RED', `${modeLabel} PNG Top-Right should mirror Top-Left (RED)`);
-    assert.equal(samplePNG(leftX, botY), 'YELLOW', `${modeLabel} PNG Bottom-Left should mirror Bottom-Right (YELLOW)`);
-    assert.equal(samplePNG(rightX, botY), 'BLUE', `${modeLabel} PNG Bottom-Right should mirror Bottom-Left (BLUE)`);
+    // 5. Click Flip Y AFTER 90° rotation -> must flip vertically RELATIVE TO VIEWER SCREEN!
+    tf = applyScreenFlipY(tf);
+    expected = flipQuadsY(expected);
+    actual = sampleExportQuadrants(isPortrait, tf);
+    assert.deepEqual(
+      { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+      expected,
+      `${mode}: Screen-relative Flip Y after 90° rotate`
+    );
+
+    // 6. Rotate 3 more times CW -> full 360° circle back to 90° state
+    for (let k = 0; k < 3; k++) {
+      tf = applyScreenRotateCW(tf);
+      expected = rotateQuadsCW(expected);
+      actual = sampleExportQuadrants(isPortrait, tf);
+      assert.deepEqual(
+        { TL: actual.TL, TR: actual.TR, BL: actual.BL, BR: actual.BR },
+        expected,
+        `${mode}: Rotate step +${k + 1}`
+      );
+    }
   }
 });
 
@@ -141,21 +206,18 @@ test('Comb axis aligns with screen horizontal/vertical sweeps in both Landscape 
   assert.equal(getCombAxisForScreenMode('auto', true), null);
 });
 
-test('Renderer GLSL PAPER_FS/PAPER_VS shaders wire uPortrait uniform and exportPixelToGLTexel', () => {
-  assert.match(RENDERER_SRC, /uniform float uPortrait;/, 'PAPER_FS/VS must declare uPortrait uniform');
+test('Renderer GLSL PAPER_FS/PAPER_VS shaders wire uPortrait, uFlipX, uFlipY and exportPixelToGLTexel', () => {
+  assert.match(RENDERER_SRC, /uniform float uPortrait;/, 'PAPER_FS/VS must declare uPortrait');
+  assert.match(RENDERER_SRC, /uniform float uFlipX;/, 'PAPER_FS must declare uFlipX');
+  assert.match(RENDERER_SRC, /uniform float uFlipY;/, 'PAPER_FS must declare uFlipY');
   assert.match(
     RENDERER_SRC,
-    /uPortrait\s*>\s*0\.5\s*\?\s*vec2\(vUv\.x,\s*1\.0\s*-\s*vUv\.y\)\s*:\s*vec2\(1\.0\s*-\s*vUv\.x,\s*vUv\.y\)/,
-    'PAPER_FS must flip vUv.y in portrait and vUv.x in landscape'
+    /mix\(vUv\.x,\s*1\.0\s*-\s*vUv\.x,\s*uFlipY\),\s*mix\(vUv\.y,\s*1\.0\s*-\s*vUv\.y,\s*uFlipX\)/,
+    'PAPER_FS portrait branch must apply uFlipX on vUv.y and uFlipY on vUv.x'
   );
   assert.match(
     RENDERER_SRC,
-    /this\.paperUniforms\.uPortrait\.value\s*=\s*isPortrait\s*\?\s*1\.0\s*:\s*0\.0/,
-    'resize() must sync paperUniforms.uPortrait with isPortrait'
-  );
-  assert.match(
-    RENDERER_SRC,
-    /exportPixelToGLTexel\(ox,\s*oy,\s*w,\s*h,\s*isPortrait,\s*true\)/,
-    '_buildExportCanvas() must use shared exportPixelToGLTexel mapping'
+    /exportPixelToGLTexel\(ox,\s*oy,\s*w,\s*h,\s*isPortrait,\s*this\.paperTransform\)/,
+    '_buildExportCanvas() must pass paperTransform into exportPixelToGLTexel'
   );
 });

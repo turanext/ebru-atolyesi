@@ -144,6 +144,9 @@ const dom = {
   transferStatus: document.getElementById('transfer-status'),
   transferActions: document.getElementById('transfer-actions'),
   transferCaption: document.getElementById('transfer-caption'),
+  btnPaperFlipX: document.getElementById('btn-paper-flip-x'),
+  btnPaperFlipY: document.getElementById('btn-paper-flip-y'),
+  btnPaperRotate: document.getElementById('btn-paper-rotate'),
   btnSharePng: document.getElementById('btn-share-png'),
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnReturnTray: document.getElementById('btn-return-tray'),
@@ -317,6 +320,9 @@ function applyLanguage(lang) {
 
   // Paper transfer overlay labels
   if (dom.transferCaption) dom.transferCaption.textContent = dict.transferCaption;
+  if (dom.btnPaperFlipX) dom.btnPaperFlipX.title = dict.paperFlipXTip;
+  if (dom.btnPaperFlipY) dom.btnPaperFlipY.title = dict.paperFlipYTip;
+  if (dom.btnPaperRotate) dom.btnPaperRotate.title = dict.paperRotateTip;
   if (dom.btnSharePng) dom.btnSharePng.textContent = dict.sharePng;
   dom.btnDownloadPng.textContent = dict.downloadPng;
   dom.btnReturnTray.textContent = dict.returnTray;
@@ -978,7 +984,7 @@ dom.presetButtons.forEach((btn) => {
     if (preset === 'battal') choreographer.runBattal(colors, done);
     else if (preset === 'tarakli') choreographer.runTarakli(colors, done);
     else if (preset === 'bulbul') choreographer.runBulbulYuvasi(colors, done);
-    else if (preset === 'lale') choreographer.runLale(colors, done);
+    else if (preset === 'lale') choreographer.runLale(colors, done, renderer.isPortraitTray);
     updateHistoryButtons();
   });
 });
@@ -1012,6 +1018,9 @@ function openPaperTransferUI() {
   }, 1680);
 
   renderer.startPaperTransfer(() => {
+    paperUiFlags.flipX = false;
+    paperUiFlags.flipY = false;
+    syncPaperTransformButtons();
     dom.transferStatus.classList.add('hidden');
     dom.transferActions.classList.remove('hidden');
   });
@@ -1026,6 +1035,42 @@ function closePaperTransferUI() {
 
 dom.transferBtn.addEventListener('click', openPaperTransferUI);
 dom.btnReturnTray.addEventListener('click', closePaperTransferUI);
+
+const paperUiFlags = { flipX: false, flipY: false };
+
+function syncPaperTransformButtons() {
+  const tf = renderer.paperTransform;
+  if (dom.btnPaperFlipX) dom.btnPaperFlipX.classList.toggle('active', paperUiFlags.flipX);
+  if (dom.btnPaperFlipY) dom.btnPaperFlipY.classList.toggle('active', paperUiFlags.flipY);
+  if (dom.btnPaperRotate) dom.btnPaperRotate.classList.toggle('active', tf.rotateTurns !== 0);
+}
+
+if (dom.btnPaperFlipX) {
+  dom.btnPaperFlipX.addEventListener('click', () => {
+    renderer.flipPaperHorizontal();
+    paperUiFlags.flipX = !paperUiFlags.flipX;
+    syncPaperTransformButtons();
+    triggerHaptic(5);
+  });
+}
+
+if (dom.btnPaperFlipY) {
+  dom.btnPaperFlipY.addEventListener('click', () => {
+    renderer.flipPaperVertical();
+    paperUiFlags.flipY = !paperUiFlags.flipY;
+    syncPaperTransformButtons();
+    triggerHaptic(5);
+  });
+}
+
+if (dom.btnPaperRotate) {
+  dom.btnPaperRotate.addEventListener('click', () => {
+    renderer.rotatePaperCW();
+    syncPaperTransformButtons();
+    triggerHaptic(6);
+  });
+}
+
 dom.btnDownloadPng.addEventListener('click', () => {
   renderer.exportHighResPNG(engine, t().exportPrefix);
 });

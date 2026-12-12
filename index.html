@@ -1,1181 +1,150 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-<title>Ebru Sanatı – Dijital Su Mermerlemesi</title>
-<meta name="description" content="Geleneksel Ebru sanatını dijital ortamda deneyimleyin. Gerçekçi sıvı dinamikleri ile su üzerine boyama." />
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-<style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    font-family: 'Outfit', sans-serif;
-    overflow: hidden;
-    background: #0a0a0a;
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
-    width: 100vw;
-    height: 100vh;
-  }
-
-  canvas#fluid {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw;
-    height: 100vh;
-    cursor: crosshair;
-  }
-
-  .header {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    padding: 28px 32px 16px;
-    pointer-events: none;
-    z-index: 10;
-    background: linear-gradient(to bottom, rgba(10,10,10,0.55) 0%, transparent 100%);
-  }
-  .header h1 {
-    font-size: 26px;
-    font-weight: 700;
-    color: rgba(255,255,255,0.92);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    text-shadow: 0 2px 16px rgba(0,0,0,0.5);
-  }
-  .header p {
-    font-size: 13px;
-    font-weight: 300;
-    color: rgba(255,255,255,0.5);
-    margin-top: 4px;
-    letter-spacing: 0.5px;
-  }
-
-  .controls {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-bottom: max(28px, env(safe-area-inset-bottom));
-    gap: 14px;
-    z-index: 10;
-    background: linear-gradient(to top, rgba(10,10,10,0.55) 0%, transparent 100%);
-    padding-top: 40px;
-    pointer-events: none;
-  }
-  .controls > * { pointer-events: auto; }
-
-  .palette {
-    display: flex;
-    gap: 10px;
-    padding: 10px 20px;
-    border-radius: 40px;
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,0.1);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-  }
-
-  .color-btn {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    border: 2.5px solid transparent;
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.25);
-  }
-  .color-btn:hover { transform: scale(1.15); }
-  .color-btn.active {
-    border-color: rgba(255,255,255,0.85);
-    transform: scale(1.12);
-    box-shadow: 0 0 0 3px rgba(255,255,255,0.15), 0 4px 16px rgba(0,0,0,0.4);
-  }
-
-  .tool-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .tool-btn {
-    padding: 10px 22px;
-    border-radius: 28px;
-    border: 1px solid rgba(255,255,255,0.12);
-    background: rgba(255,255,255,0.06);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    color: rgba(255,255,255,0.6);
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
-  }
-  .tool-btn:hover { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); }
-  .tool-btn.active {
-    background: rgba(255,255,255,0.9);
-    color: #111;
-    border-color: transparent;
-    font-weight: 600;
-    box-shadow: 0 4px 20px rgba(255,255,255,0.15);
-  }
-
-  .slider-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 18px;
-    border-radius: 28px;
-    background: rgba(255,255,255,0.06);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255,255,255,0.1);
-  }
-  .slider-container label {
-    font-size: 12px;
-    color: rgba(255,255,255,0.5);
-    white-space: nowrap;
-  }
-  input[type=range] {
-    -webkit-appearance: none;
-    width: 100px; height: 4px;
-    border-radius: 2px;
-    background: rgba(255,255,255,0.15);
-    cursor: pointer;
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px; height: 16px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-  }
-
-  .clear-btn {
-    padding: 10px 20px;
-    border-radius: 28px;
-    border: 1px solid rgba(255,80,80,0.3);
-    background: rgba(255,60,60,0.1);
-    backdrop-filter: blur(16px);
-    color: rgba(255,120,120,0.8);
-    font-family: 'Outfit', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
-  }
-  .clear-btn:hover { background: rgba(255,60,60,0.25); color: rgba(255,150,150,1); }
-
-  @media (max-width: 600px) {
-    .header h1 { font-size: 20px; }
-    .header p { font-size: 11px; }
-    .color-btn { width: 30px; height: 30px; }
-    .palette { gap: 7px; padding: 8px 14px; }
-    .tool-btn { padding: 8px 16px; font-size: 12px; }
-  }
-</style>
-</head>
-<body>
-<canvas id="fluid"></canvas>
-
-<div class="header">
-  <h1>Ebru Sanatı</h1>
-  <p>Dijital su mermerlemesi – dokunarak boyamaya başla</p>
-</div>
-
-<div class="controls">
-  <div class="palette" id="palette"></div>
-  <div class="tool-row">
-    <button class="tool-btn active" id="tool-drop" onclick="setTool(0)">💧 Damlat</button>
-    <button class="tool-btn" id="tool-drag" onclick="setTool(1)">✦ Biz (Sürükle)</button>
-    <button class="tool-btn" id="tool-comb" onclick="setTool(2)">〰 Tarak</button>
-    <div class="slider-container">
-      <label>Boyut</label>
-      <input type="range" id="brush-size" min="10" max="120" value="70" />
-    </div>
-    <button class="clear-btn" onclick="clearCanvas()">✕ Temizle</button>
-    <button class="tool-btn" id="export-btn" onclick="exportCanvas()" style="border-color: rgba(100,200,100,0.3); background: rgba(80,180,80,0.1); color: rgba(140,220,140,0.8);">📄 Kağıda Al</button>
-  </div>
-</div>
-
-<script>
-// ============================================================
-// EBRU ART — Navier-Stokes based fluid simulation
-//
-// Architecture: Dye buffer stores RGBA where:
-//   RGB = ink color
-//   A = ink opacity (0 = pure water/paper, 1 = fully covered)
-// The display shader composites ink onto the paper background.
-// This prevents the background darkening problem because
-// empty areas always map to the paper color.
-// ============================================================
-
-const canvas = document.getElementById('fluid');
-const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: false });
-
-if (!gl) alert('WebGL2 desteklenmiyor!');
-
-gl.getExtension('EXT_color_buffer_float');
-gl.getExtension('OES_texture_float_linear');
-
-// Paper background
-const BG = { r: 0.922, g: 0.902, b: 0.855 };
-
-const config = {
-  SIM_RESOLUTION: 256,
-  DYE_RESOLUTION: 1024,
-  PRESSURE_ITERATIONS: 32,
-  CURL: 12,
-  SPLAT_FORCE: 6000,
-  VISCOSITY: 1.2,
-  PRESSURE: 0.8,
-  DENSITY_DISSIPATION: 1.0,
-  VELOCITY_DISSIPATION: 0.98,
-};
-
-let currentTool = 0;
-
-const colors = [
-  { name: 'Gül Kurusu',    r: 0.85, g: 0.35, b: 0.40, hex: '#d95966', density: 1.2 },
-  { name: 'Açık Pembe',    r: 0.92, g: 0.55, b: 0.62, hex: '#eb8c9e', density: 0.9 },
-  { name: 'Kobalt Mavi',   r: 0.20, g: 0.38, b: 0.72, hex: '#3361b8', density: 1.4 },
-  { name: 'Gök Mavisi',    r: 0.45, g: 0.65, b: 0.85, hex: '#73a6d9', density: 1.0 },
-  { name: 'Sarı',          r: 0.95, g: 0.82, b: 0.30, hex: '#f2d14d', density: 0.8 },
-  { name: 'Nane Yeşili',   r: 0.40, g: 0.75, b: 0.55, hex: '#66bf8c', density: 1.1 },
-  { name: 'Lavanta',       r: 0.60, g: 0.45, b: 0.72, hex: '#9973b8', density: 1.0 },
-  { name: 'Kiremit',       r: 0.82, g: 0.50, b: 0.28, hex: '#d18047', density: 1.3 },
-  { name: 'Beyaz',         r: 0.96, g: 0.95, b: 0.92, hex: '#f5f2eb', density: 0.6 },
-  { name: 'Lacivert',      r: 0.10, g: 0.12, b: 0.28, hex: '#1a1f47', density: 1.5 },
-];
-
-let activeColor = { ...colors[0] };
-
-const paletteEl = document.getElementById('palette');
-colors.forEach((c, i) => {
-  const btn = document.createElement('div');
-  btn.className = 'color-btn' + (i === 0 ? ' active' : '');
-  btn.style.background = c.hex;
-  btn.onclick = () => {
-    document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeColor = { ...c };
-  };
-  paletteEl.appendChild(btn);
-});
-
-function setTool(t) {
-  currentTool = t;
-  document.getElementById('tool-drop').classList.toggle('active', t === 0);
-  document.getElementById('tool-drag').classList.toggle('active', t === 1);
-  document.getElementById('tool-comb').classList.toggle('active', t === 2);
-}
-
-function getResolution(resolution) {
-  let ar = gl.canvas.width / gl.canvas.height;
-  if (ar < 1) ar = 1 / ar;
-  const min = Math.round(resolution);
-  const max = Math.round(resolution * ar);
-  return gl.canvas.width > gl.canvas.height ? { width: max, height: min } : { width: min, height: max };
-}
-
-function resizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = canvas.clientWidth * dpr;
-  canvas.height = canvas.clientHeight * dpr;
-}
-
-let resizeTimeout;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimeout);
-  resizeTimeout = setTimeout(() => {
-    resizeCanvas();
-    resizeFramebuffers();
-  }, 100); // Debounce to avoid rapid recreation
-});
-resizeCanvas();
-
-// ============================================================
-// SHADERS
-// ============================================================
-
-const baseVS = `#version 300 es
-  in vec2 aPosition;
-  out vec2 vUv;
-  out vec2 vL, vR, vT, vB;
-  uniform vec2 texelSize;
-  void main() {
-    vUv = aPosition * 0.5 + 0.5;
-    vL = vUv - vec2(texelSize.x, 0.0);
-    vR = vUv + vec2(texelSize.x, 0.0);
-    vT = vUv + vec2(0.0, texelSize.y);
-    vB = vUv - vec2(0.0, texelSize.y);
-    gl_Position = vec4(aPosition, 0.0, 1.0);
-  }
-`;
-
-// Velocity splat (additive)
-const splatFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTarget;
-  uniform float aspectRatio;
-  uniform vec3 color;
-  uniform vec2 point;
-  uniform float radius;
-  out vec4 fragColor;
-  void main() {
-    vec2 p = vUv - point;
-    p.x *= aspectRatio;
-    vec3 splat = exp(-dot(p,p) / radius) * color;
-    fragColor = vec4(texture(uTarget, vUv).xyz + splat, 1.0);
-  }
-`;
-
-// Dye splat — deposits opaque ink with alpha
-const dyeSplatFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTarget;
-  uniform float aspectRatio;
-  uniform vec3 color;
-  uniform vec2 point;
-  uniform float radius;
-  uniform float softness;
-  out vec4 fragColor;
-  void main() {
-    vec2 p = vUv - point;
-    p.x *= aspectRatio;
-    float dist = length(p);
-    float inner = radius * (1.0 - softness);
-    float inkAlpha = 1.0 - smoothstep(inner, radius, dist);
-    
-    vec4 existing = texture(uTarget, vUv);
-    // Over composite: new ink on top of existing ink
-    vec3 newColor = mix(existing.rgb, color, inkAlpha);
-    float newAlpha = existing.a + inkAlpha * (1.0 - existing.a);
-    // Properly blend the colors for the composited alpha
-    if (newAlpha > 0.001) {
-      newColor = (existing.rgb * existing.a * (1.0 - inkAlpha) + color * inkAlpha) / newAlpha;
-    }
-    fragColor = vec4(newColor, newAlpha);
-  }
-`;
-
-// Advection for velocity (standard, dissipates toward 0)
-const advectionFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uVelocity;
-  uniform sampler2D uSource;
-  uniform vec2 texelSize;
-  uniform float dt;
-  uniform float dissipation;
-  out vec4 fragColor;
-  void main() {
-    vec2 coord = vUv - dt * texture(uVelocity, vUv).xy * texelSize;
-    fragColor = dissipation * texture(uSource, coord);
-  }
-`;
-
-// Advection for dye (RGBA — preserves alpha correctly)
-const dyeAdvectionFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uVelocity;
-  uniform sampler2D uSource;
-  uniform vec2 texelSize;
-  uniform float dt;
-  out vec4 fragColor;
-  void main() {
-    vec2 coord = vUv - dt * texture(uVelocity, vUv).xy * texelSize;
-    // No dissipation for dye — ink is permanent
-    fragColor = texture(uSource, coord);
-  }
-`;
-
-const divergenceFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uVelocity;
-  out vec4 fragColor;
-  void main() {
-    float L = texture(uVelocity, vL).x;
-    float R = texture(uVelocity, vR).x;
-    float T = texture(uVelocity, vT).y;
-    float B = texture(uVelocity, vB).y;
-    fragColor = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0);
-  }
-`;
-
-const pressureFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uPressure;
-  uniform sampler2D uDivergence;
-  out vec4 fragColor;
-  void main() {
-    float L = texture(uPressure, vL).x;
-    float R = texture(uPressure, vR).x;
-    float T = texture(uPressure, vT).x;
-    float B = texture(uPressure, vB).x;
-    float C = texture(uDivergence, vUv).x;
-    fragColor = vec4((L + R + B + T - C) * 0.25, 0.0, 0.0, 1.0);
-  }
-`;
-
-const gradSubFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uPressure;
-  uniform sampler2D uVelocity;
-  out vec4 fragColor;
-  void main() {
-    float L = texture(uPressure, vL).x;
-    float R = texture(uPressure, vR).x;
-    float T = texture(uPressure, vT).x;
-    float B = texture(uPressure, vB).x;
-    vec2 v = texture(uVelocity, vUv).xy - vec2(R - L, T - B);
-    fragColor = vec4(v, 0.0, 1.0);
-  }
-`;
-
-const curlFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uVelocity;
-  out vec4 fragColor;
-  void main() {
-    float L = texture(uVelocity, vL).y;
-    float R = texture(uVelocity, vR).y;
-    float T = texture(uVelocity, vT).x;
-    float B = texture(uVelocity, vB).x;
-    fragColor = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
-  }
-`;
-
-const vorticityFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uVelocity;
-  uniform sampler2D uCurl;
-  uniform float curl;
-  uniform float dt;
-  out vec4 fragColor;
-  void main() {
-    float L = texture(uCurl, vL).x;
-    float R = texture(uCurl, vR).x;
-    float T = texture(uCurl, vT).x;
-    float B = texture(uCurl, vB).x;
-    float C = texture(uCurl, vUv).x;
-    vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
-    force /= length(force) + 0.0001;
-    force *= curl * C;
-    force.y *= -1.0;
-    fragColor = vec4(texture(uVelocity, vUv).xy + force * dt, 0.0, 1.0);
-  }
-`;
-
-// Display shader — composites ink onto paper with glass/gloss sheen + luminous glow
-const displayFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTexture;
-  uniform sampler2D uBloom;
-  uniform vec3 bgColor;
-  uniform vec2 texelSize;
-  uniform float bloomIntensity;
-  out vec4 fragColor;
-  
-  vec3 boostSaturation(vec3 c, float amount) {
-    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    return mix(vec3(lum), c, amount);
-  }
-  
-  // HSV conversion for color enhancement
-  vec3 rgb2hsv(vec3 c) {
-    vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
-    vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-    vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-    float d = q.x - min(q.w, q.y);
-    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 0.0001)), d / (q.x + 0.0001), q.x);
-  }
-  
-  vec3 hsv2rgb(vec3 c) {
-    vec4 K = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
-    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-  }
-  
-  void main() {
-    vec4 ink = texture(uTexture, vUv);
-    float a = clamp(ink.a, 0.0, 1.0);
-    
-    // Paper background with subtle grain
-    vec3 paper = bgColor;
-    float grain = fract(sin(dot(vUv * 800.0, vec2(12.9898, 78.233))) * 43758.5453);
-    paper += (grain - 0.5) * 0.008;
-    
-    // Minimal color enhancement — purely pastel and solid
-    vec3 hsv = rgb2hsv(ink.rgb);
-    hsv.z = min(hsv.z * 1.05, 1.0);  // Just a tiny brightness lift
-    vec3 vividInk = hsv2rgb(hsv);
-    
-    // Remove all 3D sheen, specular, and rim lighting
-    // The user requested solid, flat pastel colors
-    vec3 finalInk = vividInk;
-    
-    // Composite over paper
-    vec3 finalColor = mix(paper, finalInk, a);
-    
-    // Add bloom (soft glow around bright ink areas)
-    vec3 bloom = texture(uBloom, vUv).rgb;
-    finalColor += bloom * bloomIntensity;
-    
-    fragColor = vec4(finalColor, 1.0);
-  }
-`;
-
-// Bloom extract shader — extracts bright ink areas for glow
-const bloomExtractFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTexture;
-  uniform float threshold;
-  out vec4 fragColor;
-  void main() {
-    vec4 ink = texture(uTexture, vUv);
-    float a = clamp(ink.a, 0.0, 1.0);
-    // Extract ink color weighted by alpha for bloom
-    vec3 bright = ink.rgb * a;
-    float lum = dot(bright, vec3(0.2126, 0.7152, 0.0722));
-    // Only bloom areas above threshold
-    float contrib = smoothstep(threshold, threshold + 0.15, lum + a * 0.5);
-    fragColor = vec4(bright * contrib, 1.0);
-  }
-`;
-
-// Gaussian blur shader — single-pass directional blur
-const blurFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTexture;
-  uniform vec2 direction;
-  out vec4 fragColor;
-  void main() {
-    // 9-tap Gaussian blur
-    float weights[5] = float[](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
-    vec3 result = texture(uTexture, vUv).rgb * weights[0];
-    for (int i = 1; i < 5; i++) {
-      vec2 off = direction * float(i);
-      result += texture(uTexture, vUv + off).rgb * weights[i];
-      result += texture(uTexture, vUv - off).rgb * weights[i];
-    }
-    fragColor = vec4(result, 1.0);
-  }
-`;
-
-// Copy shader — copies a texture (used for resize preservation)
-const copyFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTexture;
-  out vec4 fragColor;
-  void main() {
-    fragColor = texture(uTexture, vUv);
-  }
-`;
-
-const viscosityFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv, vL, vR, vT, vB;
-  uniform sampler2D uVelocity;
-  uniform float viscosity;
-  out vec4 fragColor;
-  void main() {
-    vec2 L = texture(uVelocity, vL).xy;
-    vec2 R = texture(uVelocity, vR).xy;
-    vec2 T = texture(uVelocity, vT).xy;
-    vec2 B = texture(uVelocity, vB).xy;
-    vec2 C = texture(uVelocity, vUv).xy;
-    fragColor = vec4((C + viscosity * (L + R + T + B)) / (1.0 + 4.0 * viscosity), 0.0, 1.0);
-  }
-`;
-
-const clearFS = `#version 300 es
-  precision highp float;
-  in vec2 vUv;
-  uniform sampler2D uTexture;
-  uniform float value;
-  out vec4 fragColor;
-  void main() { fragColor = value * texture(uTexture, vUv); }
-`;
-
-// ============================================================
-// GL HELPERS
-// ============================================================
-
-function compileShader(type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-    console.error('Shader:', gl.getShaderInfoLog(s));
-    return null;
-  }
-  return s;
-}
-
-function makeProgram(vs, fs) {
-  const p = gl.createProgram();
-  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
-  const u = {};
-  for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
-    const info = gl.getActiveUniform(p, i);
-    u[info.name] = gl.getUniformLocation(p, info.name);
-  }
-  return { program: p, uniforms: u, bind() { gl.useProgram(p); } };
-}
-
-const quadVAO = (() => {
-  const vao = gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindVertexArray(null);
-  return vao;
-})();
-
-function blit(target) {
-  if (target == null) {
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  } else {
-    gl.viewport(0, 0, target.width, target.height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
-  }
-  gl.bindVertexArray(quadVAO);
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
-}
-
-function createDoubleFBO(w, h, intFmt, fmt, type, filter) {
-  let a = createFBO(w, h, intFmt, fmt, type, filter);
-  let b = createFBO(w, h, intFmt, fmt, type, filter);
-  return {
-    width: w, height: h,
-    get read() { return a; }, set read(v) { a = v; },
-    get write() { return b; }, set write(v) { b = v; },
-    swap() { [a, b] = [b, a]; }
-  };
-}
-
-function createFBO(w, h, intFmt, fmt, type, filter) {
-  gl.activeTexture(gl.TEXTURE0);
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, intFmt, w, h, 0, fmt, type, null);
-  const fbo = gl.createFramebuffer();
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return {
-    texture: tex, fbo, width: w, height: h,
-    attach(id) { gl.activeTexture(gl.TEXTURE0 + id); gl.bindTexture(gl.TEXTURE_2D, tex); return id; }
-  };
-}
-
-// ============================================================
-// PROGRAMS
-// ============================================================
-
-const P = {
-  advection:    makeProgram(baseVS, advectionFS),
-  dyeAdvection: makeProgram(baseVS, dyeAdvectionFS),
-  divergence:   makeProgram(baseVS, divergenceFS),
-  pressure:     makeProgram(baseVS, pressureFS),
-  gradSub:      makeProgram(baseVS, gradSubFS),
-  curl:         makeProgram(baseVS, curlFS),
-  vorticity:    makeProgram(baseVS, vorticityFS),
-  splat:        makeProgram(baseVS, splatFS),
-  dyeSplat:     makeProgram(baseVS, dyeSplatFS),
-  display:      makeProgram(baseVS, displayFS),
-  viscosity:    makeProgram(baseVS, viscosityFS),
-  clear:        makeProgram(baseVS, clearFS),
-  copy:         makeProgram(baseVS, copyFS),
-  bloomExtract: makeProgram(baseVS, bloomExtractFS),
-  blur:         makeProgram(baseVS, blurFS),
-};
-
-// ============================================================
-// FRAMEBUFFERS
-// ============================================================
-
-let velocity, pressure, divergenceFBO, curlFBO, dye;
-let bloomFBO, bloomPingPong;
-
-function initFramebuffers() {
-  const sR = getResolution(config.SIM_RESOLUTION);
-  const dR = getResolution(config.DYE_RESOLUTION);
-  velocity      = createDoubleFBO(sR.width, sR.height, gl.RG16F, gl.RG, gl.HALF_FLOAT, gl.LINEAR);
-  pressure      = createDoubleFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR);
-  divergenceFBO = createFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.NEAREST);
-  curlFBO       = createFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.NEAREST);
-  dye           = createDoubleFBO(dR.width, dR.height, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR);
-
-  // Bloom FBOs at quarter resolution for performance
-  const bW = Math.round(dR.width / 4);
-  const bH = Math.round(dR.height / 4);
-  bloomFBO      = createFBO(bW, bH, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR);
-  bloomPingPong = createFBO(bW, bH, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR);
-
-  // Clear dye to transparent (no ink)
-  gl.bindFramebuffer(gl.FRAMEBUFFER, dye.read.fbo);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, dye.write.fbo);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-}
-
-// Resize-aware framebuffer recreation — preserves existing artwork
-function resizeFramebuffers() {
-  const sR = getResolution(config.SIM_RESOLUTION);
-  const dR = getResolution(config.DYE_RESOLUTION);
-
-  // Save references to old FBOs
-  const oldVelocity = velocity;
-  const oldDye = dye;
-
-  // Create new FBOs at new resolution
-  velocity      = createDoubleFBO(sR.width, sR.height, gl.RG16F, gl.RG, gl.HALF_FLOAT, gl.LINEAR);
-  pressure      = createDoubleFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.LINEAR);
-  divergenceFBO = createFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.NEAREST);
-  curlFBO       = createFBO(sR.width, sR.height, gl.R16F, gl.RED, gl.HALF_FLOAT, gl.NEAREST);
-  dye           = createDoubleFBO(dR.width, dR.height, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR);
-
-  // Copy old dye content to new FBOs (preserves the artwork!)
-  if (oldDye) {
-    P.copy.bind();
-    gl.uniform1i(P.copy.uniforms.uTexture, oldDye.read.attach(0));
-    blit(dye.read);
-    blit(dye.write);
-  }
-
-  // Copy old velocity content
-  if (oldVelocity) {
-    P.copy.bind();
-    gl.uniform1i(P.copy.uniforms.uTexture, oldVelocity.read.attach(0));
-    blit(velocity.read);
-    blit(velocity.write);
-  }
-
-  // Clean up old FBO resources
-  if (oldDye) {
-    gl.deleteTexture(oldDye.read.texture);
-    gl.deleteFramebuffer(oldDye.read.fbo);
-    gl.deleteTexture(oldDye.write.texture);
-    gl.deleteFramebuffer(oldDye.write.fbo);
-  }
-  if (oldVelocity) {
-    gl.deleteTexture(oldVelocity.read.texture);
-    gl.deleteFramebuffer(oldVelocity.read.fbo);
-    gl.deleteTexture(oldVelocity.write.texture);
-    gl.deleteFramebuffer(oldVelocity.write.fbo);
-  }
-}
-
-initFramebuffers();
-
-// ============================================================
-// INTERACTION
-// ============================================================
-
-const pointers = [];
-
-class Pointer {
-  constructor() {
-    this.id = -1;
-    this.x = 0; this.y = 0;
-    this.px = 0; this.py = 0;
-    this.dx = 0; this.dy = 0;
-    this.down = false;
-    this.moved = false;
-    this.justDown = false;
-    this.color = { r: 0, g: 0, b: 0 };
-  }
-}
-pointers.push(new Pointer());
-
-function getBrushRadius() { return parseFloat(document.getElementById('brush-size').value) / 10000; }
-function getBrushVisualRadius() { return parseFloat(document.getElementById('brush-size').value) / 1200; }
-
-canvas.addEventListener('mousedown', (e) => {
-  const p = pointers[0];
-  p.down = true;
-  p.justDown = true;
-  p.color = { ...activeColor };
-  updatePointer(p, e.offsetX, e.offsetY);
-});
-canvas.addEventListener('mousemove', (e) => {
-  if (!pointers[0].down) return;
-  updatePointer(pointers[0], e.offsetX, e.offsetY);
-});
-window.addEventListener('mouseup', () => { pointers[0].down = false; });
-
-canvas.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  for (let i = 0; i < e.targetTouches.length; i++) {
-    while (pointers.length <= i) pointers.push(new Pointer());
-    pointers[i].id = e.targetTouches[i].identifier;
-    pointers[i].down = true;
-    pointers[i].justDown = true;
-    pointers[i].color = { ...activeColor };
-    updatePointer(pointers[i], e.targetTouches[i].pageX, e.targetTouches[i].pageY);
-  }
-}, { passive: false });
-
-canvas.addEventListener('touchmove', (e) => {
-  e.preventDefault();
-  for (let i = 0; i < e.targetTouches.length; i++) {
-    const ptr = pointers.find(p => p.id === e.targetTouches[i].identifier);
-    if (ptr) updatePointer(ptr, e.targetTouches[i].pageX, e.targetTouches[i].pageY);
-  }
-}, { passive: false });
-
-canvas.addEventListener('touchend', (e) => {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const ptr = pointers.find(p => p.id === e.changedTouches[i].identifier);
-    if (ptr) ptr.down = false;
-  }
-});
-
-function updatePointer(ptr, px, py) {
-  ptr.px = ptr.x;
-  ptr.py = ptr.y;
-  ptr.x = px / canvas.clientWidth;
-  ptr.y = 1.0 - py / canvas.clientHeight;
-  ptr.dx = ptr.x - ptr.px;
-  ptr.dy = ptr.y - ptr.py;
-  if (Math.abs(ptr.dx) > 0.5) ptr.dx = 0;
-  if (Math.abs(ptr.dy) > 0.5) ptr.dy = 0;
-  ptr.moved = Math.abs(ptr.dx) > 0 || Math.abs(ptr.dy) > 0;
-}
-
-// ============================================================
-// SPLAT FUNCTIONS
-// ============================================================
-
-function handlePointer(ptr) {
-  const dx = ptr.dx * config.SPLAT_FORCE;
-  const dy = ptr.dy * config.SPLAT_FORCE;
-  const r = getBrushRadius();
-  const vr = getBrushVisualRadius();
-
-  if (currentTool === 0) {
-    // DROP — place circular opaque ink + density-based radial push
-    const density = ptr.color.density || 1.0;
-    splatDye(ptr.x, ptr.y, ptr.color, vr, 0.45);
-
-    // Single ring push, placed right at the edge of the dye radius
-    // This avoids hollowing out the center
-    const radialForce = 250 * density;
-    const ringRadius = vr * 0.9; // push from outer boundary
-    const points = 24;
-    for (let i = 0; i < points; i++) {
-        const angle = (i / points) * Math.PI * 2;
-        const sx = ptr.x + Math.cos(angle) * ringRadius;
-        const sy = ptr.y + Math.sin(angle) * ringRadius;
-        splatVelocity(sx, sy, Math.cos(angle) * radialForce, Math.sin(angle) * radialForce, r * 4);
-    }
-
-    // Movement trail (continuous dropping while dragging)
-    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-      splatVelocity(ptr.x, ptr.y, dx * 0.1, dy * 0.1, r * 2);
-    }
-
-  } else if (currentTool === 1) {
-    // BIZ (Needle Stylus)
-    // f(x,y) = A · exp(-|x - x_cursor|² / σ²) · direction
-    // Thin, precise drag creating defined swirl lines and vortex
-    splatVelocity(ptr.x, ptr.y, dx * 1.0, dy * 1.0, r * 3);
-
-  } else if (currentTool === 2) {
-    // TARAK (Comb) — periodic parallel force lines
-    // For each tooth i: x_i = x₀ + i·d
-    // f_i(x,y) = A · exp(-(x - x_i)² / σ²) · direction
-    const px = -ptr.dy, py = ptr.dx;
-    const teeth = 15;
-    const halfTeeth = Math.floor(teeth / 2);
-    const toothSpacing = 0.03;  // d parameter
-    for (let i = 0; i < teeth; i++) {
-      const off = (i - halfTeeth) * toothSpacing;
-      splatVelocity(ptr.x + px * off * 5, ptr.y + py * off * 5, dx * 0.5, dy * 0.5, r * 1.0);
-    }
-  }
-}
-
-function splatDye(x, y, color, radius, softness) {
-  P.dyeSplat.bind();
-  gl.uniform1i(P.dyeSplat.uniforms.uTarget, dye.read.attach(0));
-  gl.uniform1f(P.dyeSplat.uniforms.aspectRatio, canvas.width / canvas.height);
-  gl.uniform2f(P.dyeSplat.uniforms.point, x, y);
-  gl.uniform3f(P.dyeSplat.uniforms.color, color.r, color.g, color.b);
-  gl.uniform1f(P.dyeSplat.uniforms.radius, radius);
-  gl.uniform1f(P.dyeSplat.uniforms.softness, softness);
-  blit(dye.write);
-  dye.swap();
-}
-
-function splatVelocity(x, y, dx, dy, radius) {
-  P.splat.bind();
-  gl.uniform1i(P.splat.uniforms.uTarget, velocity.read.attach(0));
-  gl.uniform1f(P.splat.uniforms.aspectRatio, canvas.width / canvas.height);
-  gl.uniform2f(P.splat.uniforms.point, x, y);
-  gl.uniform3f(P.splat.uniforms.color, dx, dy, 0);
-  gl.uniform1f(P.splat.uniforms.radius, radius);
-  blit(velocity.write);
-  velocity.swap();
-}
-
-function clearCanvas() {
-  for (const fb of [velocity.read, velocity.write, pressure.read, pressure.write]) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb.fbo);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-  }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, dye.read.fbo);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, dye.write.fbo);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-}
-
-// Paper Transfer — freeze velocity, render to canvas, apply slight absorption blur, save as PNG
-function exportCanvas() {
-  // Render final frame to screen
-  P.display.bind();
-  gl.uniform1i(P.display.uniforms.uTexture, dye.read.attach(0));
-  gl.uniform1i(P.display.uniforms.uBloom, bloomFBO.attach(1));
-  gl.uniform3f(P.display.uniforms.bgColor, BG.r, BG.g, BG.b);
-  gl.uniform2f(P.display.uniforms.texelSize, 1.0 / dye.width, 1.0 / dye.height);
-  gl.uniform1f(P.display.uniforms.bloomIntensity, 0.15);
-  blit(null);
-  
-  // Read pixels and create download
-  const w = canvas.width, h = canvas.height;
-  const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = w;
-  exportCanvas.height = h;
-  const ctx = exportCanvas.getContext('2d');
-  
-  const pixels = new Uint8Array(w * h * 4);
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-  
-  // Flip vertically (WebGL is bottom-up)
-  const imgData = ctx.createImageData(w, h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const src = ((h - 1 - y) * w + x) * 4;
-      const dst = (y * w + x) * 4;
-      imgData.data[dst]     = pixels[src];
-      imgData.data[dst + 1] = pixels[src + 1];
-      imgData.data[dst + 2] = pixels[src + 2];
-      imgData.data[dst + 3] = 255;
-    }
-  }
-  ctx.putImageData(imgData, 0, 0);
-  
-  // Slight absorption blur (simulates paper fiber absorption)
-  ctx.filter = 'blur(0.5px)';
-  ctx.drawImage(exportCanvas, 0, 0);
-  ctx.filter = 'none';
-  
-  // Download
-  const link = document.createElement('a');
-  link.download = 'ebru-sanati-' + Date.now() + '.png';
-  link.href = exportCanvas.toDataURL('image/png');
-  link.click();
-}
-
-// ============================================================
-// SIMULATION STEP
-// ============================================================
-
-let lastTime = Date.now();
-
-function step(dt) {
-  gl.disable(gl.BLEND);
-  const sts = [1 / velocity.width, 1 / velocity.height];
-  const dts = [1 / dye.width, 1 / dye.height];
-
-  // Curl
-  P.curl.bind();
-  gl.uniform2fv(P.curl.uniforms.texelSize, sts);
-  gl.uniform1i(P.curl.uniforms.uVelocity, velocity.read.attach(0));
-  blit(curlFBO);
-
-  // Vorticity
-  P.vorticity.bind();
-  gl.uniform2fv(P.vorticity.uniforms.texelSize, sts);
-  gl.uniform1i(P.vorticity.uniforms.uVelocity, velocity.read.attach(0));
-  gl.uniform1i(P.vorticity.uniforms.uCurl, curlFBO.attach(1));
-  gl.uniform1f(P.vorticity.uniforms.curl, config.CURL);
-  gl.uniform1f(P.vorticity.uniforms.dt, dt);
-  blit(velocity.write);
-  velocity.swap();
-
-  // Viscosity
-  for (let i = 0; i < 4; i++) {
-    P.viscosity.bind();
-    gl.uniform2fv(P.viscosity.uniforms.texelSize, sts);
-    gl.uniform1i(P.viscosity.uniforms.uVelocity, velocity.read.attach(0));
-    gl.uniform1f(P.viscosity.uniforms.viscosity, config.VISCOSITY * dt);
-    blit(velocity.write);
-    velocity.swap();
-  }
-
-  // Divergence
-  P.divergence.bind();
-  gl.uniform2fv(P.divergence.uniforms.texelSize, sts);
-  gl.uniform1i(P.divergence.uniforms.uVelocity, velocity.read.attach(0));
-  blit(divergenceFBO);
-
-  // Pressure clear
-  P.clear.bind();
-  gl.uniform1i(P.clear.uniforms.uTexture, pressure.read.attach(0));
-  gl.uniform1f(P.clear.uniforms.value, config.PRESSURE);
-  blit(pressure.write);
-  pressure.swap();
-
-  // Pressure solve
-  P.pressure.bind();
-  gl.uniform2fv(P.pressure.uniforms.texelSize, sts);
-  gl.uniform1i(P.pressure.uniforms.uDivergence, divergenceFBO.attach(0));
-  for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
-    gl.uniform1i(P.pressure.uniforms.uPressure, pressure.read.attach(1));
-    blit(pressure.write);
-    pressure.swap();
-  }
-
-  // Gradient subtract
-  P.gradSub.bind();
-  gl.uniform2fv(P.gradSub.uniforms.texelSize, sts);
-  gl.uniform1i(P.gradSub.uniforms.uPressure, pressure.read.attach(0));
-  gl.uniform1i(P.gradSub.uniforms.uVelocity, velocity.read.attach(1));
-  blit(velocity.write);
-  velocity.swap();
-
-  // Advect velocity
-  P.advection.bind();
-  gl.uniform2fv(P.advection.uniforms.texelSize, sts);
-  gl.uniform1i(P.advection.uniforms.uVelocity, velocity.read.attach(0));
-  gl.uniform1i(P.advection.uniforms.uSource, velocity.read.attach(0));
-  gl.uniform1f(P.advection.uniforms.dt, dt);
-  gl.uniform1f(P.advection.uniforms.dissipation, config.VELOCITY_DISSIPATION);
-  blit(velocity.write);
-  velocity.swap();
-
-  // Advect dye (separate shader — no dissipation, preserves RGBA properly)
-  P.dyeAdvection.bind();
-  gl.uniform2fv(P.dyeAdvection.uniforms.texelSize, dts);
-  gl.uniform1i(P.dyeAdvection.uniforms.uVelocity, velocity.read.attach(0));
-  gl.uniform1i(P.dyeAdvection.uniforms.uSource, dye.read.attach(1));
-  gl.uniform1f(P.dyeAdvection.uniforms.dt, dt);
-  blit(dye.write);
-  dye.swap();
-}
-
-// ============================================================
-// RENDER LOOP
-// ============================================================
-
-function render() {
-  const now = Date.now();
-  let dt = Math.min((now - lastTime) / 1000, 0.016666);
-  lastTime = now;
-
-  for (const p of pointers) {
-    if (p.down && p.moved) { handlePointer(p); p.moved = false; }
-    if (p.justDown && currentTool === 0) {
-      p.justDown = false;
-      const vr = getBrushVisualRadius();
-      const r = getBrushRadius();
-      const density = p.color.density || 1.0;
-      // Single click drops need to be fully opaque (like dropping a large amount of paint at once)
-      splatDye(p.x, p.y, p.color, vr, 1.50);
-      // Single ring push from outer edge
-      const radialForce = 280 * density;
-      const ringRadius = vr * 0.9;
-      const points = 24;
-      for (let i = 0; i < points; i++) {
-        const angle = (i / points) * Math.PI * 2;
-        splatVelocity(
-          p.x + Math.cos(angle) * ringRadius,
-          p.y + Math.sin(angle) * ringRadius,
-          Math.cos(angle) * radialForce, Math.sin(angle) * radialForce, r * 4
-        );
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ebru Atölyesi — Fizik Tabanlı Geleneksel Su Mermerlemesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Three.js ESM Import Map (works on GitHub Pages and locally) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
       }
     }
-    p.justDown = false;
-  }
+  </script>
+</head>
+<body>
+  <!-- Full-viewport Three.js + WebGL2 4x MSAA Ebru Studio Canvas -->
+  <canvas id="ebru-canvas"></canvas>
 
-  step(dt);
+  <!-- TOP STUDIO BAR -->
+  <header class="top-bar">
+    <div class="brand">
+      <h1 class="brand-title">Ebru Atölyesi</h1>
+      <span class="brand-badge" id="drop-count-badge">0 damla</span>
+    </div>
 
-  // --- Bloom Pass ---
-  // Step 1: Extract bright areas from dye into bloomFBO
-  P.bloomExtract.bind();
-  gl.uniform1i(P.bloomExtract.uniforms.uTexture, dye.read.attach(0));
-  gl.uniform1f(P.bloomExtract.uniforms.threshold, 0.12);
-  blit(bloomFBO);
+    <nav class="top-center" aria-label="Geleneksel Ebru Desenleri">
+      <span class="preset-label">Desenler</span>
+      <button type="button" class="preset-btn" data-preset="battal" title="Geleneksel Battal Zemin (Canlı Fizik)">Battal</button>
+      <button type="button" class="preset-btn" data-preset="tarakli" title="Gelgit ve Taraklı / Nonpareil (Canlı Fizik)">Taraklı</button>
+      <button type="button" class="preset-btn" data-preset="bulbul" title="Bülbül Yuvası Sarmalları (Canlı Fizik)">Bülbül Yuvası</button>
+      <button type="button" class="preset-btn" data-preset="lale" title="Osmanlı Lalesi (Canlı Fizik)">Lale</button>
+    </nav>
 
-  // Step 2: Horizontal blur
-  P.blur.bind();
-  gl.uniform1i(P.blur.uniforms.uTexture, bloomFBO.attach(0));
-  gl.uniform2f(P.blur.uniforms.direction, 1.5 / bloomFBO.width, 0.0);
-  blit(bloomPingPong);
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="btn-undo" title="Geri Al (Cmd/Ctrl + Z)" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-redo" title="İleri Al (Cmd/Ctrl + Shift + Z)" disabled>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+      </button>
+      <button type="button" class="icon-btn danger" id="btn-clear" title="Tekneyi Temizle">Temizle</button>
+      <button type="button" class="cta-btn" id="btn-transfer" title="Deseni 3D Pamuklu Kağıda Aktar">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Kağıda Al
+      </button>
+    </div>
+  </header>
 
-  // Step 3: Vertical blur
-  gl.uniform1i(P.blur.uniforms.uTexture, bloomPingPong.attach(0));
-  gl.uniform2f(P.blur.uniforms.direction, 0.0, 1.5 / bloomFBO.height);
-  blit(bloomFBO);
+  <!-- BOTTOM FLOATING ARTISAN DOCK -->
+  <section class="bottom-dock" aria-label="Boya ve Aletler">
+    <div class="hint-line" id="tool-hint">Tekneye tıklayarak boya damlatın; basılı tutarak damlayı büyütün.</div>
 
-  // Step 4: Second blur pass for wider, softer glow
-  gl.uniform1i(P.blur.uniforms.uTexture, bloomFBO.attach(0));
-  gl.uniform2f(P.blur.uniforms.direction, 2.5 / bloomFBO.width, 0.0);
-  blit(bloomPingPong);
+    <!-- Row 1: Pigment Palette -->
+    <div class="dock-row">
+      <select id="palette-select" class="palette-select" aria-label="Boya Paleti">
+        <option value="klasik">Klasik Osmanlı</option>
+        <option value="iznik">İznik &amp; Boğaz</option>
+        <option value="toprak">Anadolu Toprağı</option>
+      </select>
 
-  gl.uniform1i(P.blur.uniforms.uTexture, bloomPingPong.attach(0));
-  gl.uniform2f(P.blur.uniforms.direction, 0.0, 2.5 / bloomFBO.height);
-  blit(bloomFBO);
+      <div class="swatches" id="palette-swatches"></div>
 
-  // Display: composite ink onto paper with glass sheen + bloom glow
-  P.display.bind();
-  gl.uniform1i(P.display.uniforms.uTexture, dye.read.attach(0));
-  gl.uniform1i(P.display.uniforms.uBloom, bloomFBO.attach(1));
-  gl.uniform3f(P.display.uniforms.bgColor, BG.r, BG.g, BG.b);
-  gl.uniform2f(P.display.uniforms.texelSize, 1.0 / dye.width, 1.0 / dye.height);
-  gl.uniform1f(P.display.uniforms.bloomIntensity, 0.05);
-  blit(null);
+      <label class="custom-swatch-label" id="custom-color-swatch" title="Özel Renk Seç">
+        <input type="color" id="custom-color-input" value="#b84a52" aria-label="Özel Renk" />
+      </label>
 
-  requestAnimationFrame(render);
-}
+      <span class="active-color-name" id="active-color-label">Gül Kurusu</span>
+    </div>
 
-render();
-</script>
+    <!-- Row 2: Tools & Context Physics Parameters -->
+    <div class="dock-row">
+      <div class="tool-group" role="toolbar" aria-label="Ebru Aletleri">
+        <button type="button" class="tool-btn active" data-tool="0" title="Tek Damla (1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span>Damla</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="1" title="At Kılı Fırça Serpme (2)">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="8" r="2.2"/><circle cx="15" cy="6.5" r="1.6"/><circle cx="12" cy="13" r="2.8"/><circle cx="18" cy="14" r="1.8"/><circle cx="6.5" cy="16.5" r="1.5"/><circle cx="13.5" cy="19" r="1.4"/></svg>
+          <span>Serpme</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="2" title="İnce Biz — Çiçek / Lale / Detay (3)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="20" cy="4" r="1.5" fill="currentColor"/></svg>
+          <span>İnce Biz</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="3" title="Kalın Biz — Gelgit &amp; Şal (4)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 18C9 18 9 6 14 6s5 12 6 12"/></svg>
+          <span>Kalın Biz</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="4" title="Tarak — Taraklı / Nonpareil (5)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="5" y1="7" x2="5" y2="18"/><line x1="9.5" y1="7" x2="9.5" y2="18"/><line x1="14.5" y1="7" x2="14.5" y2="18"/><line x1="19" y1="7" x2="19" y2="18"/></svg>
+          <span>Tarak</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="5" title="Girdap — Bülbül Yuvası (6)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12c0-1.6 1.4-2.8 3-2.8 2.2 0 3.8 1.9 3.8 4.2 0 3.2-2.8 5.6-6.2 5.6-4.2 0-7.4-3.4-7.4-7.6C5.2 6.8 9 3.5 13.8 3.5"/></svg>
+          <span>Girdap</span>
+        </button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="params-group">
+        <div class="slider-wrap">
+          <span class="slider-label" id="param-primary-label">Damla</span>
+          <input type="range" class="studio-slider" id="param-primary-slider" min="28" max="175" value="88" />
+          <span class="slider-val" id="param-primary-value">88</span>
+        </div>
+
+        <div class="slider-wrap" id="param-secondary-wrap">
+          <span class="slider-label" id="param-secondary-label">Öd</span>
+          <input type="range" class="studio-slider" id="param-secondary-slider" min="55" max="155" value="100" />
+          <span class="slider-val" id="param-secondary-value">%100</span>
+        </div>
+
+        <div class="seg-group hidden" id="comb-mode-wrap">
+          <button type="button" class="seg-btn active" data-comb-mode="auto">Serbest</button>
+          <button type="button" class="seg-btn" data-comb-mode="vertical">Yatay Geçiş</button>
+          <button type="button" class="seg-btn" data-comb-mode="horizontal">Dikey Geçiş</button>
+        </div>
+
+        <div class="hidden" id="vortex-dir-wrap">
+          <button type="button" class="icon-btn" id="btn-vortex-dir" style="height:28px;font-size:11px;">↻ Saat Yönü</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D PAPER TRANSFER OVERLAY ("Kağıda Al") -->
+  <div class="transfer-overlay hidden" id="transfer-overlay">
+    <div class="transfer-status" id="transfer-status">Kağıt kitre yüzeyine yatırılıyor...</div>
+    <div class="transfer-actions hidden" id="transfer-actions">
+      <span class="transfer-caption">Pamuklu kağıda aktarıldı (ayna yansımalı baskı)</span>
+      <button type="button" class="cta-btn" id="btn-download-png">2K PNG İndir</button>
+      <button type="button" class="icon-btn" id="btn-return-tray">Tekneye Dön</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

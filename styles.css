@@ -1,0 +1,599 @@
+/* ============================================================================
+   EBRU ATÖLYESİ — BESPOKE ARTISAN STUDIO STYLESHEET
+   Warm walnut obsidian glass, brushed brass accents, distraction-free tray.
+   ============================================================================ */
+
+:root {
+  --bg-studio: #191614;
+  --surface-glass: rgba(31, 26, 23, 0.84);
+  --surface-elevated: rgba(44, 37, 32, 0.90);
+  --border-subtle: rgba(235, 218, 192, 0.14);
+  --border-brass: rgba(202, 162, 97, 0.45);
+  --text-primary: #f4eee4;
+  --text-secondary: rgba(244, 238, 228, 0.65);
+  --text-muted: rgba(244, 238, 228, 0.45);
+  --accent-brass: #d4aa66;
+  --accent-emerald: #529172;
+  --accent-crimson: #c2555d;
+  --radius-pill: 999px;
+  --radius-panel: 18px;
+  --shadow-float: 0 12px 34px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 245, 228, 0.06) inset;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-studio);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#ebru-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* ============================================================================
+   TOP STUDIO HEADER BAR
+   ============================================================================ */
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 17, 15, 0.85) 0%, rgba(20, 17, 15, 0.35) 75%, transparent 100%);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.brand-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--accent-brass);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(212, 170, 102, 0.28);
+  background: rgba(212, 170, 102, 0.08);
+}
+
+.top-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+}
+
+.preset-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  padding: 0 6px 0 8px;
+}
+
+.preset-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.preset-btn:hover {
+  color: var(--text-primary);
+  background: rgba(244, 238, 228, 0.09);
+  border-color: rgba(244, 238, 228, 0.14);
+}
+
+.preset-btn:active {
+  transform: scale(0.96);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  border-color: var(--border-brass);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.icon-btn.danger {
+  color: #e68c93;
+  border-color: rgba(194, 85, 93, 0.30);
+}
+
+.icon-btn.danger:hover {
+  background: rgba(194, 85, 93, 0.18);
+  border-color: rgba(194, 85, 93, 0.55);
+}
+
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(212, 170, 102, 0.55);
+  background: linear-gradient(135deg, #c69a53 0%, #9b7335 100%);
+  color: #16120e;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(198, 154, 83, 0.28);
+  transition: all 0.18s ease;
+}
+
+.cta-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(198, 154, 83, 0.38);
+}
+
+.cta-btn:active {
+  transform: translateY(0);
+}
+
+/* ============================================================================
+   BOTTOM ARTISAN STUDIO DOCK
+   ============================================================================ */
+.bottom-dock {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  pointer-events: none;
+}
+
+.hint-line {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  text-align: center;
+}
+
+.dock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Palette Row */
+.palette-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: rgba(244, 238, 228, 0.06);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.palette-select::picker-icon {
+  display: none;
+}
+
+.palette-select option {
+  background: #231e1b;
+  color: #f4eee4;
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 250, 240, 0.24);
+  background: var(--swatch-color, #c2525e);
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.22);
+}
+
+.swatch:hover {
+  transform: scale(1.16) translateY(-1px);
+  border-color: rgba(255, 250, 240, 0.7);
+}
+
+.swatch.active {
+  transform: scale(1.22) translateY(-2px);
+  border-color: #fff8ec;
+  box-shadow: 0 0 0 2px var(--accent-brass), 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.custom-swatch-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(212, 170, 102, 0.6);
+  background: var(--swatch-color, conic-gradient(#c2525e, #dfb14f, #4b9b9e, #2d588a, #856599, #c2525e));
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.custom-swatch-label:hover {
+  transform: scale(1.14);
+  border-color: #fff8ec;
+}
+
+.custom-swatch-label.active {
+  border-style: solid;
+  border-color: #fff8ec;
+  box-shadow: 0 0 0 2px var(--accent-brass);
+  transform: scale(1.2);
+}
+
+.custom-swatch-label input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.active-color-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent-brass);
+  min-width: 88px;
+  text-align: right;
+  padding-right: 4px;
+}
+
+/* Tool Row */
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.tool-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.tool-btn:hover {
+  color: var(--text-primary);
+  background: rgba(244, 238, 228, 0.08);
+}
+
+.tool-btn.active {
+  background: #f3ede2;
+  color: #1b1714;
+  font-weight: 600;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+}
+
+/* Context Parameter Controls */
+.params-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.slider-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.slider-val {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-brass);
+  min-width: 34px;
+  text-align: right;
+}
+
+input[type="range"].studio-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 82px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(244, 238, 228, 0.18);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-brass);
+  border: 2px solid #f5efe6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-brass);
+  border: 2px solid #f5efe6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.seg-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 238, 228, 0.06);
+  border: 1px solid var(--border-subtle);
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.seg-btn.active {
+  background: var(--accent-brass);
+  color: #191614;
+  font-weight: 600;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ============================================================================
+   3D PAPER TRANSFER OVERLAY ("Kağıda Al")
+   ============================================================================ */
+.transfer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 36px;
+}
+
+.transfer-status {
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 18, 15, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-brass);
+  color: var(--accent-brass);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: var(--shadow-float);
+}
+
+.transfer-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 18, 15, 0.90);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-brass);
+  box-shadow: var(--shadow-float);
+}
+
+.transfer-caption {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 0 8px 0 4px;
+}
+
+/* Hide bottom studio dock cleanly during 3D Paper Transfer preview */
+body.transfer-mode .bottom-dock {
+  opacity: 0;
+  transform: translateX(-50%) translateY(20px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.bottom-dock {
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+/* Responsive tweaks */
+@media (max-width: 980px) {
+  .brand-badge, .preset-label, .active-color-name {
+    display: none;
+  }
+  .brand-title {
+    font-size: 16px;
+    letter-spacing: 0.09em;
+  }
+  .top-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .preset-btn {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .cta-btn {
+    font-size: 11.5px;
+    padding: 0 11px;
+  }
+  .tool-btn span {
+    display: none;
+  }
+  .tool-btn {
+    padding: 0 10px;
+  }
+}

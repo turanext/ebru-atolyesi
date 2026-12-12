@@ -8,27 +8,27 @@ export const SUPPORTED_LANGS = ['tr', 'en', 'nl'];
 
 export const TRANSLATIONS = {
   tr: {
-    pageTitle: 'Ebru Atölyesi — Fizik Tabanlı Geleneksel Su Mermerlemesi',
+    pageTitle: 'Ebru Atölyesi — Geleneksel Türk Ebru Sanatı',
     brandTitle: 'Ebru Atölyesi',
     dropCount: (n) => `${n} damla`,
 
     presetsNavAria: 'Geleneksel Ebru Desenleri',
     presetsLabel: 'Desenler',
     presetBattal: 'Battal',
-    presetBattalTip: 'Geleneksel Battal Zemin (Canlı Fizik)',
+    presetBattalTip: 'Geleneksel Battal Ebru',
     presetTarakli: 'Taraklı',
-    presetTarakliTip: 'Gelgit ve Taraklı / Nonpareil (Canlı Fizik)',
+    presetTarakliTip: 'Gelgit ve Taraklı Ebru',
     presetBulbul: 'Bülbül Yuvası',
-    presetBulbulTip: 'Bülbül Yuvası Sarmalları (Canlı Fizik)',
+    presetBulbulTip: 'Bülbül Yuvası Ebrusu',
     presetLale: 'Lale',
-    presetLaleTip: 'Osmanlı Lalesi (Canlı Fizik)',
+    presetLaleTip: 'Osmanlı Lalesi Ebrusu',
 
     undoTip: 'Geri Al (Cmd/Ctrl + Z)',
     redoTip: 'İleri Al (Cmd/Ctrl + Shift + Z)',
     clear: 'Temizle',
     clearTip: 'Tekneyi Temizle',
     transfer: 'Kağıda Al',
-    transferTip: 'Deseni 3D Pamuklu Kağıda Aktar',
+    transferTip: 'Teknedeki Ebruyu Kağıda Al',
 
     dockAria: 'Boya ve Aletler',
     langAria: 'Dil Seçimi',
@@ -46,16 +46,16 @@ export const TRANSLATIONS = {
     toolKalinBiz: 'Kalın Biz',
     toolKalinBizTip: 'Kalın Biz — Gelgit & Şal (4)',
     toolTarak: 'Tarak',
-    toolTarakTip: 'Tarak — Taraklı / Nonpareil (5)',
+    toolTarakTip: 'Tarak — Taraklı Ebru (5)',
     toolGirdap: 'Girdap',
     toolGirdapTip: 'Girdap — Bülbül Yuvası (6)',
 
     hints: {
       0: 'Tekneye tıklayarak boya damlatın; basılı tutarak damlayı büyütün.',
       1: 'At kılı fırça gibi tıklayıp gezdirerek Battal zemin serpin.',
-      2: 'Lale, karanfil, hatip ve ince damarlar için hassas çekişler yapın.',
-      3: 'Gelgit ve Şal desenleri için akışkan geniş sürüklemeler yapın. (Shift: Düz çizgi)',
-      4: 'Taraklı / Nonpareil deseni için tekne boyunca sürükleyin. (Shift: Düz hat)',
+      2: 'Lale, karanfil, hatip ve ince detaylar için biz ile şekil verin.',
+      3: 'Gelgit ve Şal desenleri için tekne boyunca geniş hareketler çizin. (Shift: Düz hat)',
+      4: 'Taraklı ebru için tarağı tekne boyunca sürükleyin. (Shift: Düz hat)',
       5: 'Bülbül Yuvası sarmalları için basılı tutun. (Alt/Shift: Ters yön)',
     },
 
@@ -77,7 +77,7 @@ export const TRANSLATIONS = {
     transferLaying: 'Kağıt kitre yüzeyine yatırılıyor...',
     transferAbsorbing: 'Pamuklu kağıt boyaları emiyor...',
     transferPeeling: 'Ebru kağıdı tekneden sıyrılıyor...',
-    transferCaption: 'Pamuklu kağıda aktarıldı (ayna yansımalı baskı)',
+    transferCaption: 'Ebru kağıda alındı (ayna yansımalı)',
     downloadPng: '2K PNG İndir',
     returnTray: 'Tekneye Dön',
     exportPrefix: 'ebru-sanati',

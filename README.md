@@ -1,4 +1,4 @@
-# Ebru Atölyesi — Fizik Tabanlı Geleneksel Su Mermerlemesi
+# Ebru Atölyesi — Geleneksel Türk Ebru Sanatı
 
 Gerçek zamanlı **sıkıştırılamaz (alan koruyan) Lagrangian akışkan fiziği**, **WebGL2 4x MSAA Stencil** boya işleme ve **Three.js 3D stüdyo sahnesi** ile tarayıcıda çalışan geleneksel Türk Ebru sanatı simülatörü.
 

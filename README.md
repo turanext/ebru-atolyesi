@@ -29,6 +29,10 @@ Gerçek zamanlı **sıkıştırılamaz (alan koruyan) Lagrangian akışkan fizi�
   - *Klasik Osmanlı*, *İznik & Boğaz*, *Anadolu Toprağı* + özel renk seçici.
 - **Çoklu Dil Desteği (`src/i18n.js`)**:
   - **Türkçe (TR)**, **English (EN)** ve **Nederlands (NL)** anlık dil geçişi, tarayıcı dili algılama ve `localStorage` kaydı (`?lang=en` / `?lang=nl` / `?lang=tr` destekli).
+- **Mobil-Öncelikli Deneyim & PWA (`manifest.webmanifest`, `sw.js`, `icons/`)**:
+  - Dikey telefon ekranlarında otomatik **90° dönen Ebru teknesi**, kaydırılabilir seramik boya paleti, açılır desen ve alet ayar çekmeceleri.
+  - **Çift parmak dokunuşla Geri Al**, **üç parmak dokunuşla İleri Al**, Apple Pencil / kalem basıncı desteği ve yerel **Paylaş (Web Share API)** entegrasyonu.
+  - iOS Safari ve Android Chrome'dan **"Ana Ekrana Ekle"** ile tam ekran, çevrimdışı çalışan uygulama olarak kurulabilir.
 - **Geri Al / İleri Al**: 25 adımlı geçmiş (`Cmd/Ctrl + Z`, `Cmd/Ctrl + Shift + Z`).
 
 ---

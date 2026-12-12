@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import { TRAY_ASPECT } from './physics.js';
 import { KITRE_BG } from './palettes.js';
 
-// Internal pigment texture resolution (crisp 2K Retina quality)
-const PIGMENT_TEX_H = 1440;
-const PIGMENT_TEX_W = Math.round(PIGMENT_TEX_H * TRAY_ASPECT); // ~2045 px
+// Internal pigment texture resolution (2K desktop, crisp 1.5K mobile for smooth 60fps & battery)
+const DESKTOP_TEX_H = 1440;
+const MOBILE_TEX_H = 1024;
 
 // 3D Scene tray dimensions (world units: 1.0 = tray height)
 const TRAY_H = 1.0;
@@ -373,9 +373,16 @@ function compileProgram(gl, vsSrc, fsSrc) {
 }
 
 export class EbruStudioRenderer {
-  constructor(canvas, waveSim) {
+  constructor(canvas, waveSim, options = {}) {
     this.canvas = canvas;
     this.waveSim = waveSim;
+    this.isMobile = Boolean(options.isMobile);
+    this.isPortraitTray = false;
+    this.contextLost = false;
+
+    const texH = this.isMobile ? MOBILE_TEX_H : DESKTOP_TEX_H;
+    this.texH = texH;
+    this.texW = Math.round(texH * TRAY_ASPECT);
 
     // 1. Initialize Three.js WebGL2 Renderer
     this.threeRenderer = new THREE.WebGLRenderer({
@@ -385,7 +392,7 @@ export class EbruStudioRenderer {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
-    this.threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 2 : 2));
     this.threeRenderer.toneMapping = THREE.NoToneMapping;
     this.threeRenderer.outputColorSpace = THREE.SRGBColorSpace;
     this.gl = this.threeRenderer.getContext();
@@ -395,6 +402,19 @@ export class EbruStudioRenderer {
 
     // 3. Build Three.js 3D Studio Scene (Tray, Liquid Surface, Paper Sheet, Lighting)
     this._initThreeScene();
+
+    // Handle mobile app-switch WebGL context loss gracefully
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this._initPigmentPipeline();
+      this.liquidUniforms.uPigmentTex.value = this.pigmentThreeTex;
+      this.paperUniforms.uPigmentTex.value = this.pigmentThreeTex;
+      if (options.onContextRestored) options.onContextRestored();
+    });
 
     // Paper transfer animation state
     this.transferState = {
@@ -414,8 +434,6 @@ export class EbruStudioRenderer {
 
   _initPigmentPipeline() {
     const gl = this.gl;
-    this.texW = PIGMENT_TEX_W;
-    this.texH = PIGMENT_TEX_H;
 
     // Compile stencil & pigment fill programs
     this.stencilProg = compileProgram(gl, STENCIL_VS, STENCIL_FS);
@@ -682,23 +700,36 @@ export class EbruStudioRenderer {
     this.trayGroup.add(this.paperMesh);
   }
 
-  // Fit the 3D Ebru tray cleanly inside the viewport leaving breathing room for top/bottom studio bars
+  // Fit the 3D Ebru tray cleanly inside the viewport (auto-rotates 90 deg on portrait phones!)
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.threeRenderer.setSize(w, h, false);
     this.camera.aspect = w / h;
 
-    // Reserve clean visual margins for top bar (~64px) and bottom dock (~136px)
-    const topReserve = w < 720 ? 58 : 66;
-    const botReserve = w < 720 ? 156 : 138;
-    const sideReserve = w < 720 ? 14 : 36;
+    // On tall portrait mobile screens, rotate tray 90° to maximize painting area!
+    const isPortrait = h > w * 1.08;
+    this.isPortraitTray = isPortrait;
+    this.trayGroup.rotation.z = isPortrait ? Math.PI * 0.5 : 0;
+    this.trayGroup.updateMatrixWorld(true);
 
-    const availW = Math.max(240, w - sideReserve * 2);
-    const availH = Math.max(200, h - topReserve - botReserve);
+    // Measure actual top & bottom floating UI bars so tray always centers cleanly (respects iOS safe-areas!)
+    const topEl = document.querySelector('.top-bar');
+    const botEl = document.getElementById('bottom-dock');
+    const measuredTop = topEl ? Math.ceil(topEl.getBoundingClientRect().bottom) + 6 : (w < 768 ? 58 : 66);
+    const measuredBot = botEl && !document.body.classList.contains('transfer-mode')
+      ? Math.ceil(h - botEl.getBoundingClientRect().top) + 8
+      : (w < 768 ? 140 : 138);
 
-    const totalTrayW = TRAY_W + 0.11;
-    const totalTrayH = TRAY_H + 0.11;
+    const topReserve = Math.min(h * 0.22, Math.max(50, measuredTop));
+    const botReserve = Math.min(h * 0.34, Math.max(92, measuredBot));
+    const sideReserve = w < 768 ? 10 : 32;
+
+    const availW = Math.max(200, w - sideReserve * 2);
+    const availH = Math.max(180, h - topReserve - botReserve);
+
+    const totalTrayW = isPortrait ? (TRAY_H + 0.11) : (TRAY_W + 0.11);
+    const totalTrayH = isPortrait ? (TRAY_W + 0.11) : (TRAY_H + 0.11);
 
     const vFovRad = THREE.MathUtils.degToRad(this.camera.fov);
     const tanHalfV = Math.tan(vFovRad * 0.5);
@@ -711,7 +742,7 @@ export class EbruStudioRenderer {
     const distForW = (totalTrayW * 0.5) / (tanHalfH * fracW);
     const camZ = Math.max(distForH, distForW);
 
-    // Shift camera Y slightly downward in world space so tray sits centered between top & bottom UI!
+    // Shift camera Y slightly in world space so tray sits centered between top & bottom UI!
     const visibleHeightAtZ = 2 * camZ * tanHalfV;
     const centerShiftPx = (botReserve - topReserve) * 0.5;
     const worldShiftY = (centerShiftPx / h) * visibleHeightAtZ;
@@ -739,10 +770,11 @@ export class EbruStudioRenderer {
     }
 
     // Even if slightly outside the tray (e.g., finishing a comb sweep off-edge!),
-    // intersect the z=0 mathematical plane so strokes can begin & exit past the walls naturally!
+    // intersect the z=0 plane and transform into trayGroup local space (handles 90° portrait rotation!)
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const hitPt = new THREE.Vector3();
     if (this.raycaster.ray.intersectPlane(plane, hitPt)) {
+      this.trayGroup.worldToLocal(hitPt);
       const u = hitPt.x / TRAY_W + 0.5;
       const v = hitPt.y / TRAY_H + 0.5;
       return {
@@ -952,6 +984,7 @@ export class EbruStudioRenderer {
   // MAIN RENDER FRAME
   // --------------------------------------------------------------------------
   render(engine, dt, elapsedSec) {
+    if (this.contextLost) return;
     this.renderPigments(engine);
     this._updatePaperTransfer(dt);
 
@@ -962,9 +995,9 @@ export class EbruStudioRenderer {
   }
 
   // --------------------------------------------------------------------------
-  // HIGH-RESOLUTION 2K MIRRORED PAPER-TEXTURED PNG EXPORT
+  // HIGH-RESOLUTION MIRRORED PAPER-TEXTURED PNG GENERATION & NATIVE SHARE
   // --------------------------------------------------------------------------
-  exportHighResPNG(engine, filenamePrefix = 'ebru-sanati') {
+  _buildExportCanvas(engine) {
     // Ensure pigment FBO is 100% up to date
     engine.dirty = true;
     this.renderPigments(engine);
@@ -980,7 +1013,6 @@ export class EbruStudioRenderer {
     this.threeRenderer.resetState();
 
     // Flip vertically (OpenGL -> Canvas) AND mirror horizontally (authentic paper transfer!)
-    // + add subtle warm handmade cotton paper tooth & clean art margin!
     const rawCanvas = document.createElement('canvas');
     rawCanvas.width = w;
     rawCanvas.height = h;
@@ -992,10 +1024,8 @@ export class EbruStudioRenderer {
       const srcRow = (h - 1 - y) * w * 4;
       const dstRow = y * w * 4;
       for (let x = 0; x < w; x++) {
-        // Horizontal mirror: x -> (w - 1 - x)
         const s = srcRow + (w - 1 - x) * 4;
         const d = dstRow + x * 4;
-        // Subtle warm cotton paper micro-grain
         const n = (((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) - 0.5) * 4.5;
         dst[d] = Math.max(0, Math.min(255, pixels[s] + n));
         dst[d + 1] = Math.max(0, Math.min(255, pixels[s + 1] + n * 0.96));
@@ -1005,25 +1035,53 @@ export class EbruStudioRenderer {
     }
     rawCtx.putImageData(imgData, 0, 0);
 
-    // Composite onto warm cream cotton print sheet with subtle absorption softness
-    const pad = 42;
+    // If exported while viewing in portrait mode on mobile, rotate print upright so it fits phone galleries naturally!
+    const pad = Math.round(h * 0.03);
     const outCanvas = document.createElement('canvas');
-    outCanvas.width = w + pad * 2;
-    outCanvas.height = h + pad * 2;
+    if (this.isPortraitTray) {
+      outCanvas.width = h + pad * 2;
+      outCanvas.height = w + pad * 2;
+    } else {
+      outCanvas.width = w + pad * 2;
+      outCanvas.height = h + pad * 2;
+    }
     const outCtx = outCanvas.getContext('2d');
 
     outCtx.fillStyle = '#F3EDE2';
     outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
 
-    // Micro absorption blur (0.5px) for authentic cotton ink transfer feel
+    outCtx.save();
     outCtx.filter = 'blur(0.45px)';
-    outCtx.drawImage(rawCanvas, pad, pad, w, h);
-    outCtx.filter = 'none';
+    if (this.isPortraitTray) {
+      outCtx.translate(outCanvas.width / 2, outCanvas.height / 2);
+      outCtx.rotate(-Math.PI / 2);
+      outCtx.drawImage(rawCanvas, -w / 2, -h / 2, w, h);
+    } else {
+      outCtx.drawImage(rawCanvas, pad, pad, w, h);
+    }
+    outCtx.restore();
+    return outCanvas;
+  }
 
+  exportHighResPNG(engine, filenamePrefix = 'ebru-sanati') {
+    const outCanvas = this._buildExportCanvas(engine);
     const link = document.createElement('a');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
     link.download = `${filenamePrefix}-${stamp}.png`;
     link.href = outCanvas.toDataURL('image/png');
     link.click();
+  }
+
+  async shareHighResPNG(engine, filenamePrefix = 'ebru-sanati', shareTitle = 'Ebru Atölyesi') {
+    const outCanvas = this._buildExportCanvas(engine);
+    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) return false;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
+    const file = new File([blob], `${filenamePrefix}-${stamp}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: shareTitle, files: [file] });
+      return true;
+    }
+    return false;
   }
 }

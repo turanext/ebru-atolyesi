@@ -1,0 +1,26 @@
+{
+  "name": "Ebru Atölyesi",
+  "short_name": "Ebru",
+  "description": "Fizik tabanlı geleneksel Türk Ebru sanatı stüdyosu — Traditional Turkish Ebru marbling studio",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#191614",
+  "theme_color": "#191614",
+  "categories": ["art", "entertainment", "graphics"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -2,8 +2,16 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#191614" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ebru" />
   <title>Ebru Atölyesi — Geleneksel Türk Ebru Sanatı</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -25,8 +33,12 @@
   <!-- TOP STUDIO BAR -->
   <header class="top-bar">
     <div class="brand">
-      <h1 class="brand-title" id="brand-title">Ebru Atölyesi</h1>
+      <h1 class="brand-title" id="brand-title">Ebru <span class="brand-sub" id="brand-sub">Atölyesi</span></h1>
       <span class="brand-badge" id="drop-count-badge">0 damla</span>
+      <button type="button" class="mobile-pill-btn" id="btn-mobile-presets" aria-expanded="false">
+        <span id="mobile-presets-label">Desenler</span>
+        <svg viewBox="0 0 10 6" width="9" height="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l4 4 4-4"/></svg>
+      </button>
     </div>
 
     <nav class="top-center" id="presets-nav" aria-label="Geleneksel Ebru Desenleri">
@@ -38,6 +50,10 @@
     </nav>
 
     <div class="top-actions">
+      <button type="button" class="icon-btn hidden" id="btn-install-pwa" title="Uygulamayı Yükle">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button type="button" class="mobile-lang-btn" id="btn-mobile-lang" title="Dil / Language / Taal">TR</button>
       <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Dil Seçimi">
         <button type="button" class="lang-btn active" data-lang="tr" title="Türkçe">TR</button>
         <button type="button" class="lang-btn" data-lang="en" title="English">EN</button>
@@ -46,10 +62,13 @@
       <button type="button" class="icon-btn" id="btn-undo" title="Geri Al (Cmd/Ctrl + Z)" disabled>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
       </button>
-      <button type="button" class="icon-btn" id="btn-redo" title="İleri Al (Cmd/Ctrl + Shift + Z)" disabled>
+      <button type="button" class="icon-btn desktop-only-btn" id="btn-redo" title="İleri Al (Cmd/Ctrl + Shift + Z)" disabled>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
       </button>
-      <button type="button" class="icon-btn danger" id="btn-clear" title="Tekneyi Temizle">Temizle</button>
+      <button type="button" class="icon-btn danger" id="btn-clear" title="Tekneyi Temizle">
+        <svg class="mobile-only-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <span id="clear-btn-label">Temizle</span>
+      </button>
       <button type="button" class="cta-btn" id="btn-transfer" title="Teknedeki Ebruyu Kağıda Al">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span id="transfer-btn-label">Kağıda Al</span>
@@ -62,7 +81,7 @@
     <div class="hint-line" id="tool-hint">Tekneye tıklayarak boya damlatın; basılı tutarak damlayı büyütün.</div>
 
     <!-- Row 1: Pigment Palette -->
-    <div class="dock-row">
+    <div class="dock-row palette-row">
       <select id="palette-select" class="palette-select" aria-label="Boya Paleti">
         <option value="klasik" data-palette-opt="klasik">Klasik Osmanlı</option>
         <option value="iznik" data-palette-opt="iznik">İznik &amp; Boğaz</option>
@@ -79,7 +98,7 @@
     </div>
 
     <!-- Row 2: Tools & Context Physics Parameters -->
-    <div class="dock-row">
+    <div class="dock-row tools-row">
       <div class="tool-group" id="tool-group" role="toolbar" aria-label="Ebru Aletleri">
         <button type="button" class="tool-btn active" data-tool="0" title="Tek Damla (1)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
@@ -114,7 +133,11 @@
 
       <div class="dock-divider"></div>
 
-      <div class="params-group">
+      <button type="button" class="mobile-params-btn" id="btn-mobile-params" title="Alet Ayarları" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>
+      </button>
+
+      <div class="params-group" id="params-group">
         <div class="slider-wrap">
           <span class="slider-label" id="param-primary-label">Damla</span>
           <input type="range" class="studio-slider" id="param-primary-slider" min="28" max="175" value="88" />
@@ -144,11 +167,15 @@
   <div class="transfer-overlay hidden" id="transfer-overlay">
     <div class="transfer-status" id="transfer-status">Kağıt kitre yüzeyine yatırılıyor...</div>
     <div class="transfer-actions hidden" id="transfer-actions">
-      <span class="transfer-caption" id="transfer-caption">Pamuklu kağıda aktarıldı (ayna yansımalı baskı)</span>
+      <span class="transfer-caption" id="transfer-caption">Ebru kağıda alındı (ayna yansımalı)</span>
+      <button type="button" class="cta-btn hidden" id="btn-share-png">Paylaş</button>
       <button type="button" class="cta-btn" id="btn-download-png">2K PNG İndir</button>
       <button type="button" class="icon-btn" id="btn-return-tray">Tekneye Dön</button>
     </div>
   </div>
+
+  <!-- Subtle Gesture Toast (2-finger undo / 3-finger redo feedback) -->
+  <div class="studio-toast" id="studio-toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

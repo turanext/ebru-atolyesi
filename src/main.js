@@ -8,7 +8,7 @@ import { WaterWaveSim } from './waterWave.js';
 import { EbruStudioRenderer } from './renderer.js';
 import { PALETTES, createCustomPigment } from './palettes.js';
 import { PresetChoreographer } from './presets.js';
-import { TRANSLATIONS, detectInitialLang, saveLang, getPigmentText } from './i18n.js';
+import { TRANSLATIONS, SUPPORTED_LANGS, detectInitialLang, saveLang, getPigmentText } from './i18n.js';
 
 // Tool IDs matching shader uToolType
 const TOOL = {
@@ -57,22 +57,50 @@ const pointer = {
   activePointerId: null,
 };
 
+// Mobile / touch device detection
+const isMobileDevice =
+  window.matchMedia('(pointer: coarse)').matches &&
+  Math.min(window.screen.width, window.screen.height) <= 920;
+
 // Initialize Core Engines
 const canvas = document.getElementById('ebru-canvas');
-const waveSim = new WaterWaveSim(160, 112);
-const engine = new EbruEngine((tx, ty, strength, rad) => {
-  waveSim.disturb(tx, ty, strength, rad);
+const waveSim = new WaterWaveSim(isMobileDevice ? 120 : 160, isMobileDevice ? 84 : 112);
+const engine = new EbruEngine(
+  (tx, ty, strength, rad) => {
+    waveSim.disturb(tx, ty, strength, rad);
+  },
+  { isMobile: isMobileDevice }
+);
+const renderer = new EbruStudioRenderer(canvas, waveSim, {
+  isMobile: isMobileDevice,
+  onContextRestored: () => {
+    engine.dirty = true;
+  },
 });
-const renderer = new EbruStudioRenderer(canvas, waveSim);
 const choreographer = new PresetChoreographer(engine);
+
+// Subtle haptic pulse on Android / Capacitor (silently no-op on iOS Safari)
+function triggerHaptic(ms = 6) {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(ms); } catch { /* ignore */ }
+  }
+}
 
 // ----------------------------------------------------------------------------
 // UI ELEMENTS & HELPERS
 // ----------------------------------------------------------------------------
 const dom = {
   brandTitle: document.getElementById('brand-title'),
+  brandSub: document.getElementById('brand-sub'),
   presetsNav: document.getElementById('presets-nav'),
   presetsLabel: document.getElementById('presets-label'),
+  mobilePresetsBtn: document.getElementById('btn-mobile-presets'),
+  mobilePresetsLabel: document.getElementById('mobile-presets-label'),
+  mobileLangBtn: document.getElementById('btn-mobile-lang'),
+  mobileParamsBtn: document.getElementById('btn-mobile-params'),
+  paramsGroup: document.getElementById('params-group'),
+  installPwaBtn: document.getElementById('btn-install-pwa'),
+  studioToast: document.getElementById('studio-toast'),
   langSwitcher: document.getElementById('lang-switcher'),
   langButtons: Array.from(document.querySelectorAll('[data-lang]')),
   toolGroup: document.getElementById('tool-group'),
@@ -88,6 +116,7 @@ const dom = {
   undoBtn: document.getElementById('btn-undo'),
   redoBtn: document.getElementById('btn-redo'),
   clearBtn: document.getElementById('btn-clear'),
+  clearBtnLabel: document.getElementById('clear-btn-label'),
   transferBtn: document.getElementById('btn-transfer'),
   transferBtnLabel: document.getElementById('transfer-btn-label'),
   hintText: document.getElementById('tool-hint'),
@@ -111,9 +140,34 @@ const dom = {
   transferStatus: document.getElementById('transfer-status'),
   transferActions: document.getElementById('transfer-actions'),
   transferCaption: document.getElementById('transfer-caption'),
+  btnSharePng: document.getElementById('btn-share-png'),
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnReturnTray: document.getElementById('btn-return-tray'),
 };
+
+let toastTimer = null;
+function showToast(msg) {
+  if (!dom.studioToast) return;
+  dom.studioToast.textContent = msg;
+  dom.studioToast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    dom.studioToast.classList.remove('show');
+  }, 1150);
+}
+
+function closeMobilePopovers() {
+  if (dom.presetsNav) dom.presetsNav.classList.remove('mobile-open');
+  if (dom.mobilePresetsBtn) {
+    dom.mobilePresetsBtn.classList.remove('open');
+    dom.mobilePresetsBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (dom.paramsGroup) dom.paramsGroup.classList.remove('mobile-open');
+  if (dom.mobileParamsBtn) {
+    dom.mobileParamsBtn.classList.remove('open');
+    dom.mobileParamsBtn.setAttribute('aria-expanded', 'false');
+  }
+}
 
 function t() {
   return TRANSLATIONS[state.lang] || TRANSLATIONS.tr;
@@ -167,9 +221,18 @@ function applyLanguage(lang) {
   document.documentElement.lang = lang;
   document.title = dict.pageTitle;
 
-  if (dom.brandTitle) dom.brandTitle.textContent = dict.brandTitle;
+  if (dom.brandSub) {
+    const parts = dict.brandTitle.split(' ');
+    dom.brandSub.textContent = parts.slice(1).join(' ');
+  } else if (dom.brandTitle) {
+    dom.brandTitle.textContent = dict.brandTitle;
+  }
   if (dom.presetsNav) dom.presetsNav.setAttribute('aria-label', dict.presetsNavAria);
   if (dom.presetsLabel) dom.presetsLabel.textContent = dict.presetsLabel;
+  if (dom.mobilePresetsLabel) dom.mobilePresetsLabel.textContent = dict.presetsLabel;
+  if (dom.mobileLangBtn) dom.mobileLangBtn.textContent = lang.toUpperCase();
+  if (dom.mobileParamsBtn) dom.mobileParamsBtn.title = dict.mobileSettingsTip;
+  if (dom.installPwaBtn) dom.installPwaBtn.title = dict.installAppTip;
   if (dom.langSwitcher) dom.langSwitcher.setAttribute('aria-label', dict.langAria);
   if (dom.toolGroup) dom.toolGroup.setAttribute('aria-label', dict.toolsAria);
   if (dom.bottomDock) dom.bottomDock.setAttribute('aria-label', dict.dockAria);
@@ -200,7 +263,7 @@ function applyLanguage(lang) {
   // Top action buttons
   dom.undoBtn.title = dict.undoTip;
   dom.redoBtn.title = dict.redoTip;
-  dom.clearBtn.textContent = dict.clear;
+  if (dom.clearBtnLabel) dom.clearBtnLabel.textContent = dict.clear;
   dom.clearBtn.title = dict.clearTip;
   dom.transferBtn.title = dict.transferTip;
   if (dom.transferBtnLabel) dom.transferBtnLabel.textContent = dict.transfer;
@@ -247,6 +310,7 @@ function applyLanguage(lang) {
 
   // Paper transfer overlay labels
   if (dom.transferCaption) dom.transferCaption.textContent = dict.transferCaption;
+  if (dom.btnSharePng) dom.btnSharePng.textContent = dict.sharePng;
   dom.btnDownloadPng.textContent = dict.downloadPng;
   dom.btnReturnTray.textContent = dict.returnTray;
 
@@ -367,15 +431,17 @@ function selectTool(toolId) {
 }
 
 function syncCombAxisForMode() {
+  // Respect 90° portrait tray rotation so "Horizontal / Vertical" always match screen axes!
+  const portrait = renderer.isPortraitTray;
   if (state.combMode === 'vertical') {
-    // Vertical comb bar (swept horizontally)
-    pointer.combAxisX = 0;
-    pointer.combAxisY = 1;
+    // Swept horizontally across screen -> comb bar is vertical on screen
+    pointer.combAxisX = portrait ? 1 : 0;
+    pointer.combAxisY = portrait ? 0 : 1;
     pointer.combPhase = 0;
   } else if (state.combMode === 'horizontal') {
-    // Horizontal comb bar (swept vertically)
-    pointer.combAxisX = 1;
-    pointer.combAxisY = 0;
+    // Swept vertically down screen -> comb bar is horizontal on screen
+    pointer.combAxisX = portrait ? 0 : 1;
+    pointer.combAxisY = portrait ? 1 : 0;
     pointer.combPhase = 0;
   }
   dom.combModeButtons.forEach((b) => {
@@ -407,11 +473,57 @@ function sprinkleBurst(cx, cy, count = 4) {
 }
 
 // ----------------------------------------------------------------------------
+// MULTI-TOUCH GESTURE TRACKER (2-finger tap = Undo, 3-finger tap = Redo)
+// ----------------------------------------------------------------------------
+const multiTouch = {
+  active: new Map(), // pointerId -> { startX, startY, time }
+  maxFingers: 0,
+  startTime: 0,
+  movedTooFar: false,
+  gestureMode: false,
+  snapshotPendingUndo: false,
+};
+
+// ----------------------------------------------------------------------------
 // POINTER / TOUCH EVENTS ON THE 3D EBRU TRAY
 // ----------------------------------------------------------------------------
 canvas.addEventListener('pointerdown', (e) => {
   if (renderer.transferState.active) return;
   if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+  // Close open mobile drawers immediately when touching the tray
+  closeMobilePopovers();
+
+  // Track multi-touch taps (2-finger Undo, 3-finger Redo)
+  if (e.pointerType === 'touch') {
+    const now = performance.now();
+    if (multiTouch.active.size === 0) {
+      multiTouch.maxFingers = 1;
+      multiTouch.startTime = now;
+      multiTouch.movedTooFar = false;
+      multiTouch.gestureMode = false;
+    }
+    multiTouch.active.set(e.pointerId, { startX: e.clientX, startY: e.clientY, time: now });
+    multiTouch.maxFingers = Math.max(multiTouch.maxFingers, multiTouch.active.size);
+
+    if (multiTouch.active.size >= 2) {
+      // Cancel active single-finger paint stroke & undo its initial tap cleanly
+      if (pointer.down) {
+        pointer.down = false;
+        pointer.activePointerId = null;
+        if (multiTouch.snapshotPendingUndo) {
+          engine.undo();
+          // Keep redo stack clean since this wasn't an intentional stroke
+          engine.redoStack.length = 0;
+          multiTouch.snapshotPendingUndo = false;
+          updateHistoryButtons();
+          updateStatsBadge();
+        }
+      }
+      multiTouch.gestureMode = true;
+      return;
+    }
+  }
 
   const pt = renderer.screenToTray(e.clientX, e.clientY);
   if (!pt) return;
@@ -423,7 +535,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const allowOutsideStart = (state.tool === TOOL.INCE_BIZ || state.tool === TOOL.KALIN_BIZ || state.tool === TOOL.TARAK);
   if (!pt.inside && !allowOutsideStart) return;
 
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   pointer.activePointerId = e.pointerId;
   pointer.down = true;
   pointer.inside = pt.inside;
@@ -437,16 +549,23 @@ canvas.addEventListener('pointerdown', (e) => {
   pointer.sprinkleAccum = 0;
   pointer.shiftLockAxis = null;
 
+  // Apple Pencil / Stylus pressure factor
+  const pressureScale =
+    e.pointerType === 'pen' && e.pressure > 0 ? (0.72 + 0.58 * e.pressure) : 1.0;
+
   // Save Undo snapshot right before this gesture modifies the water
   engine.saveSnapshot();
+  multiTouch.snapshotPendingUndo = (e.pointerType === 'touch');
   updateHistoryButtons();
 
   if (state.tool === TOOL.DAMLA) {
-    const r = getEffectiveDropRadius() * (0.94 + Math.random() * 0.12);
+    const r = getEffectiveDropRadius() * pressureScale * (0.94 + Math.random() * 0.12);
     engine.addDrop(pt.x, pt.y, r, state.activeColor, { tau: 0.095, rippleStrength: 1.0 });
+    triggerHaptic(7);
     updateStatsBadge();
   } else if (state.tool === TOOL.SERPME) {
     sprinkleBurst(pt.x, pt.y, 5);
+    triggerHaptic(5);
     updateStatsBadge();
   } else if (state.tool === TOOL.GIRDAP) {
     const dir = (e.altKey || e.shiftKey) ? -state.vortexDir : state.vortexDir;
@@ -455,6 +574,17 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' && multiTouch.active.has(e.pointerId)) {
+    const info = multiTouch.active.get(e.pointerId);
+    if (Math.hypot(e.clientX - info.startX, e.clientY - info.startY) > 18) {
+      multiTouch.movedTooFar = true;
+    }
+    if (multiTouch.gestureMode) return;
+  }
+
+  // Ignore hover cursor updates from non-active pointers while touching
+  if (e.pointerType === 'touch' && pointer.down && e.pointerId !== pointer.activePointerId) return;
+
   const pt = renderer.screenToTray(e.clientX, e.clientY);
   if (!pt) {
     pointer.inside = false;
@@ -476,21 +606,30 @@ canvas.addEventListener('pointermove', (e) => {
     if (pointer.shiftLockAxis === 'x') ty = pointer.startY;
     else if (pointer.shiftLockAxis === 'y') tx = pointer.startX;
   } else if (pointer.down && state.tool === TOOL.TARAK) {
-    if (state.combMode === 'vertical') ty = pointer.startY;
-    else if (state.combMode === 'horizontal') tx = pointer.startX;
+    const portrait = renderer.isPortraitTray;
+    if (state.combMode === 'vertical') {
+      // Sweeping horizontally on screen
+      if (portrait) tx = pointer.startX;
+      else ty = pointer.startY;
+    } else if (state.combMode === 'horizontal') {
+      // Sweeping vertically on screen
+      if (portrait) ty = pointer.startY;
+      else tx = pointer.startX;
+    }
   }
 
   pointer.x = tx;
   pointer.y = ty;
 
   if (!pointer.down) {
-    // Update free comb preview orientation subtly if hovering? Keep clean last direction
     return;
   }
 
   const dx = tx - pointer.lastX;
   const dy = ty - pointer.lastY;
   const dist = Math.hypot(dx, dy);
+  const pressureScale =
+    e.pointerType === 'pen' && e.pressure > 0 ? (0.72 + 0.58 * e.pressure) : 1.0;
 
   if (state.tool === TOOL.SERPME) {
     pointer.sprinkleAccum += dist;
@@ -503,7 +642,7 @@ canvas.addEventListener('pointermove', (e) => {
     pointer.lastY = ty;
   } else if (state.tool === TOOL.INCE_BIZ || state.tool === TOOL.KALIN_BIZ) {
     if (dist > 0.0018) {
-      const w = state.tool === TOOL.INCE_BIZ ? state.fineBizWidth : state.broadBizWidth;
+      const w = (state.tool === TOOL.INCE_BIZ ? state.fineBizWidth : state.broadBizWidth) * pressureScale;
       const inertia = state.tool === TOOL.INCE_BIZ ? 0.22 : 0.36;
       engine.applyStylusStroke(pointer.lastX, pointer.lastY, tx, ty, w, { inertia, ripple: true });
       pointer.lastX = tx;
@@ -554,11 +693,39 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 function releasePointer(e) {
+  if (e && e.pointerType === 'touch' && multiTouch.active.has(e.pointerId)) {
+    multiTouch.active.delete(e.pointerId);
+    if (multiTouch.active.size === 0) {
+      const elapsed = performance.now() - multiTouch.startTime;
+      if (multiTouch.gestureMode && !multiTouch.movedTooFar && elapsed < 320) {
+        if (multiTouch.maxFingers === 2 && engine.undo()) {
+          triggerHaptic(10);
+          showToast(t().toastUndone);
+          updateHistoryButtons();
+          updateStatsBadge();
+        } else if (multiTouch.maxFingers >= 3 && engine.redo()) {
+          triggerHaptic(10);
+          showToast(t().toastRedone);
+          updateHistoryButtons();
+          updateStatsBadge();
+        }
+      }
+      multiTouch.gestureMode = false;
+      multiTouch.snapshotPendingUndo = false;
+      multiTouch.maxFingers = 0;
+    }
+  }
+
   if (!pointer.down) return;
   if (pointer.activePointerId !== null && e && e.pointerId !== pointer.activePointerId) return;
   pointer.down = false;
   pointer.activePointerId = null;
   pointer.shiftLockAxis = null;
+  multiTouch.snapshotPendingUndo = false;
+  // Hide touch hover cursor cleanly when lifting finger
+  if (e && e.pointerType === 'touch') {
+    pointer.inside = false;
+  }
   updateHistoryButtons();
   updateStatsBadge();
 }
@@ -578,6 +745,41 @@ dom.langButtons.forEach((btn) => {
   });
 });
 
+if (dom.mobileLangBtn) {
+  dom.mobileLangBtn.addEventListener('click', () => {
+    const idx = SUPPORTED_LANGS.indexOf(state.lang);
+    const nextLang = SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length];
+    applyLanguage(nextLang);
+    triggerHaptic(5);
+  });
+}
+
+if (dom.mobilePresetsBtn) {
+  dom.mobilePresetsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dom.presetsNav.classList.toggle('mobile-open');
+    dom.mobilePresetsBtn.classList.toggle('open', isOpen);
+    dom.mobilePresetsBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen && dom.paramsGroup) {
+      dom.paramsGroup.classList.remove('mobile-open');
+      if (dom.mobileParamsBtn) dom.mobileParamsBtn.classList.remove('open');
+    }
+  });
+}
+
+if (dom.mobileParamsBtn) {
+  dom.mobileParamsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dom.paramsGroup.classList.toggle('mobile-open');
+    dom.mobileParamsBtn.classList.toggle('open', isOpen);
+    dom.mobileParamsBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen && dom.presetsNav) {
+      dom.presetsNav.classList.remove('mobile-open');
+      if (dom.mobilePresetsBtn) dom.mobilePresetsBtn.classList.remove('open');
+    }
+  });
+}
+
 dom.paletteSelect.addEventListener('change', (e) => {
   state.paletteId = e.target.value;
   state.activeColor = PALETTES[state.paletteId].colors[0];
@@ -592,7 +794,18 @@ dom.customColorInput.addEventListener('input', (e) => {
 
 dom.toolButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    selectTool(parseInt(btn.dataset.tool, 10));
+    const nextTool = parseInt(btn.dataset.tool, 10);
+    // On mobile, tapping the already-active tool toggles its parameter drawer!
+    if (window.innerWidth <= 768 && nextTool === state.tool && dom.paramsGroup) {
+      const isOpen = dom.paramsGroup.classList.toggle('mobile-open');
+      if (dom.mobileParamsBtn) {
+        dom.mobileParamsBtn.classList.toggle('open', isOpen);
+        dom.mobileParamsBtn.setAttribute('aria-expanded', String(isOpen));
+      }
+      return;
+    }
+    selectTool(nextTool);
+    triggerHaptic(4);
   });
 });
 
@@ -659,6 +872,7 @@ dom.clearBtn.addEventListener('click', () => {
 // Presets (Live animated physics demos!)
 dom.presetButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
+    closeMobilePopovers();
     if (renderer.transferState.active) closePaperTransferUI();
     const preset = btn.dataset.preset;
     const colors = PALETTES[state.paletteId].colors;
@@ -676,12 +890,19 @@ dom.presetButtons.forEach((btn) => {
 
 // 3D Paper Transfer ("Kağıda Al")
 function openPaperTransferUI() {
+  closeMobilePopovers();
   choreographer.cancel();
   document.body.classList.add('transfer-mode');
   dom.transferOverlay.classList.remove('hidden');
   dom.transferActions.classList.add('hidden');
   dom.transferStatus.classList.remove('hidden');
   dom.transferStatus.textContent = t().transferLaying;
+
+  // Show native Share button when device supports file sharing (iOS Safari / Android Chrome)
+  if (dom.btnSharePng) {
+    const canWebShare = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+    dom.btnSharePng.classList.toggle('hidden', !canWebShare);
+  }
 
   setTimeout(() => {
     if (renderer.transferState.phase === 'animating') {
@@ -705,6 +926,7 @@ function closePaperTransferUI() {
   renderer.closePaperTransfer();
   document.body.classList.remove('transfer-mode');
   dom.transferOverlay.classList.add('hidden');
+  renderer.resize();
 }
 
 dom.transferBtn.addEventListener('click', openPaperTransferUI);
@@ -712,6 +934,20 @@ dom.btnReturnTray.addEventListener('click', closePaperTransferUI);
 dom.btnDownloadPng.addEventListener('click', () => {
   renderer.exportHighResPNG(engine, t().exportPrefix);
 });
+
+if (dom.btnSharePng) {
+  dom.btnSharePng.addEventListener('click', async () => {
+    try {
+      const shared = await renderer.shareHighResPNG(engine, t().exportPrefix, t().brandTitle);
+      if (!shared) renderer.exportHighResPNG(engine, t().exportPrefix);
+    } catch (err) {
+      // Ignore user cancel (AbortError), otherwise fallback to PNG download
+      if (err && err.name !== 'AbortError') {
+        renderer.exportHighResPNG(engine, t().exportPrefix);
+      }
+    }
+  });
+}
 
 // Keyboard shortcuts
 let altHeld = false;
@@ -746,7 +982,41 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('resize', () => {
   renderer.resize();
+  syncCombAxisForMode();
 });
+
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    renderer.resize();
+    syncCombAxisForMode();
+  }, 120);
+});
+
+// ----------------------------------------------------------------------------
+// PWA SERVICE WORKER REGISTRATION & INSTALL PROMPT
+// ----------------------------------------------------------------------------
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (dom.installPwaBtn) dom.installPwaBtn.classList.remove('hidden');
+});
+
+if (dom.installPwaBtn) {
+  dom.installPwaBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch { /* ignore */ }
+    deferredInstallPrompt = null;
+    dom.installPwaBtn.classList.add('hidden');
+  });
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
 // ----------------------------------------------------------------------------
 // MAIN 60 FPS ANIMATION LOOP
@@ -804,6 +1074,12 @@ function tick(now) {
 applyLanguage(state.lang);
 syncCombAxisForMode();
 updateHistoryButtons();
+
+// Re-measure DOM top/bottom bars once styles & fonts settle for exact mobile framing
+requestAnimationFrame(() => {
+  renderer.resize();
+  syncCombAxisForMode();
+});
 
 // Start with a welcoming live Battal bloom so the user immediately sees authentic physics!
 choreographer.runBattal(PALETTES.klasik.colors, () => {

@@ -90,8 +90,13 @@ export class PigmentDrop {
 }
 
 export class EbruEngine {
-  constructor(onRipple = null) {
+  constructor(onRipple = null, options = {}) {
     this.aspect = TRAY_ASPECT;
+    this.isMobile = Boolean(options.isMobile);
+    this.maxVertsPerDrop = this.isMobile ? 3200 : MAX_VERTS_PER_DROP;
+    this.softVertBudget = this.isMobile ? 95000 : SOFT_TOTAL_VERT_BUDGET;
+    this.hardVertBudget = this.isMobile ? 165000 : HARD_TOTAL_VERT_BUDGET;
+
     this.drops = [];
     this.activeBlooms = [];     // Smooth real-time drop expansions
     this.activeImpulses = [];   // Smooth viscous coasting impulses after stylus/comb motion
@@ -104,7 +109,7 @@ export class EbruEngine {
     this.redoStack = [];
 
     // Scratch buffer for adaptive subdivision (avoids GC churn)
-    this._scratchVerts = new Float32Array(MAX_VERTS_PER_DROP * 2 * 2);
+    this._scratchVerts = new Float32Array(this.maxVertsPerDrop * 2 * 2);
     this._subdivTick = 0;
   }
 
@@ -165,11 +170,12 @@ export class EbruEngine {
   }
 
   _getAdaptiveSegLen() {
-    if (this.totalVertices < 60000) return 0.0052;
-    if (this.totalVertices < 110000) return 0.0072;
-    if (this.totalVertices < SOFT_TOTAL_VERT_BUDGET) return 0.010;
-    if (this.totalVertices < 210000) return 0.015;
-    return 0.024;
+    const scale = this.isMobile ? 0.65 : 1.0;
+    if (this.totalVertices < 60000 * scale) return this.isMobile ? 0.0062 : 0.0052;
+    if (this.totalVertices < 110000 * scale) return this.isMobile ? 0.0085 : 0.0072;
+    if (this.totalVertices < this.softVertBudget) return 0.011;
+    if (this.totalVertices < this.hardVertBudget * 0.82) return 0.016;
+    return 0.025;
   }
 
   // --------------------------------------------------------------------------
@@ -775,9 +781,9 @@ export class EbruEngine {
   }
 
   _subdivideDrop(drop, maxSegLen) {
-    if (this.totalVertices >= HARD_TOTAL_VERT_BUDGET) return;
+    if (this.totalVertices >= this.hardVertBudget) return;
     const n = drop.count;
-    if (n >= MAX_VERTS_PER_DROP) return;
+    if (n >= this.maxVertsPerDrop) return;
 
     const maxSegSq = maxSegLen * maxSegLen;
     const v = drop.verts;
@@ -798,8 +804,8 @@ export class EbruEngine {
     const out = this._scratchVerts;
     let outCount = 0;
     const maxAllowed = Math.min(
-      MAX_VERTS_PER_DROP,
-      n + Math.max(0, HARD_TOTAL_VERT_BUDGET - this.totalVertices)
+      this.maxVertsPerDrop,
+      n + Math.max(0, this.hardVertBudget - this.totalVertices)
     );
 
     const minDecimateSq = (maxSegLen * 0.14) ** 2;
@@ -870,7 +876,7 @@ export class EbruEngine {
         // Grow capacity geometrically
         let newCap = drop.verts.length * 2;
         while (newCap < outCount * 2) newCap *= 2;
-        drop.verts = new Float32Array(Math.min(newCap, MAX_VERTS_PER_DROP * 2));
+        drop.verts = new Float32Array(Math.min(newCap, this.maxVertsPerDrop * 2));
       }
       drop.verts.set(out.subarray(0, outCount * 2), 0);
       this.totalVertices += (outCount - drop.count);

@@ -79,8 +79,13 @@ export const TRANSLATIONS = {
     transferPeeling: 'Ebru kağıdı tekneden sıyrılıyor...',
     transferCaption: 'Ebru kağıda alındı (ayna yansımalı)',
     downloadPng: '2K PNG İndir',
+    sharePng: 'Paylaş',
     returnTray: 'Tekneye Dön',
     exportPrefix: 'ebru-sanati',
+    mobileSettingsTip: 'Alet Ayarları',
+    installAppTip: 'Uygulamayı Yükle',
+    toastUndone: 'Geri alındı',
+    toastRedone: 'İleri alındı',
 
     palettes: {
       klasik: 'Klasik Osmanlı',
@@ -202,8 +207,13 @@ export const TRANSLATIONS = {
     transferPeeling: 'Lifting marbled print from the tray...',
     transferCaption: 'Transferred onto cotton paper (mirrored print)',
     downloadPng: 'Download 2K PNG',
+    sharePng: 'Share',
     returnTray: 'Back to Tray',
     exportPrefix: 'ebru-marbling',
+    mobileSettingsTip: 'Tool Settings',
+    installAppTip: 'Install App',
+    toastUndone: 'Undone',
+    toastRedone: 'Redone',
 
     palettes: {
       klasik: 'Classic Ottoman',
@@ -325,8 +335,13 @@ export const TRANSLATIONS = {
     transferPeeling: 'Marmerafdruk van de bak optillen...',
     transferCaption: 'Overgebracht op katoenpapier (gespiegelde afdruk)',
     downloadPng: '2K PNG Downloaden',
+    sharePng: 'Delen',
     returnTray: 'Terug naar Bak',
     exportPrefix: 'ebru-marmer',
+    mobileSettingsTip: 'Gereedschapsinstellingen',
+    installAppTip: 'App Installeren',
+    toastUndone: 'Ongedaan gemaakt',
+    toastRedone: 'Opnieuw uitgevoerd',
 
     palettes: {
       klasik: 'Klassiek Ottomaans',

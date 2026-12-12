@@ -92,6 +92,7 @@ html, body {
   border-radius: var(--radius-pill);
   border: 1px solid rgba(212, 170, 102, 0.28);
   background: rgba(212, 170, 102, 0.08);
+  white-space: nowrap;
 }
 
 .top-center {
@@ -146,6 +147,42 @@ html, body {
   align-items: center;
   gap: 7px;
   pointer-events: auto;
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 4px 7px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lang-btn:hover {
+  color: var(--text-primary);
+}
+
+.lang-btn.active {
+  background: rgba(212, 170, 102, 0.22);
+  color: var(--accent-brass);
+  box-shadow: inset 0 0 0 1px rgba(212, 170, 102, 0.35);
 }
 
 .icon-btn {
@@ -570,21 +607,46 @@ body.transfer-mode .bottom-dock {
 }
 
 /* Responsive tweaks */
-@media (max-width: 980px) {
-  .brand-badge, .preset-label, .active-color-name {
+@media (max-width: 1220px) {
+  .brand-badge, .preset-label {
     display: none;
   }
   .brand-title {
-    font-size: 16px;
-    letter-spacing: 0.09em;
+    font-size: 18px;
+    letter-spacing: 0.10em;
   }
   .top-bar {
-    padding: 8px 12px;
+    padding: 10px 14px;
     gap: 8px;
   }
   .preset-btn {
+    font-size: 11.5px;
+    padding: 4px 9px;
+  }
+  .tool-btn {
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .dock-divider {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .active-color-name {
+    display: none;
+  }
+  .brand-title {
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+  .top-bar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .preset-btn {
     font-size: 11px;
-    padding: 4px 8px;
+    padding: 4px 7px;
   }
   .cta-btn {
     font-size: 11.5px;

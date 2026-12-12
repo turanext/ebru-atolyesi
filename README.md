@@ -27,6 +27,8 @@ Gerçek zamanlı **sıkıştırılamaz (alan koruyan) Lagrangian akışkan fizi�
   - **Battal**, **Taraklı (Nonpareil)**, **Bülbül Yuvası** ve **Osmanlı Lalesi** — tamamı gerçek zamanlı fizik motoruyla çizilir.
 - **Geleneksel Boya Paletleri (`src/palettes.js`)**:
   - *Klasik Osmanlı*, *İznik & Boğaz*, *Anadolu Toprağı* + özel renk seçici.
+- **Çoklu Dil Desteği (`src/i18n.js`)**:
+  - **Türkçe (TR)**, **English (EN)** ve **Nederlands (NL)** anlık dil geçişi, tarayıcı dili algılama ve `localStorage` kaydı (`?lang=en` / `?lang=nl` / `?lang=tr` destekli).
 - **Geri Al / İleri Al**: 25 adımlı geçmiş (`Cmd/Ctrl + Z`, `Cmd/Ctrl + Shift + Z`).
 
 ---

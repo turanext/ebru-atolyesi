@@ -964,7 +964,7 @@ export class EbruStudioRenderer {
   // --------------------------------------------------------------------------
   // HIGH-RESOLUTION 2K MIRRORED PAPER-TEXTURED PNG EXPORT
   // --------------------------------------------------------------------------
-  exportHighResPNG(engine) {
+  exportHighResPNG(engine, filenamePrefix = 'ebru-sanati') {
     // Ensure pigment FBO is 100% up to date
     engine.dirty = true;
     this.renderPigments(engine);
@@ -1022,7 +1022,7 @@ export class EbruStudioRenderer {
 
     const link = document.createElement('a');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
-    link.download = `ebru-sanati-${stamp}.png`;
+    link.download = `${filenamePrefix}-${stamp}.png`;
     link.href = outCanvas.toDataURL('image/png');
     link.click();
   }

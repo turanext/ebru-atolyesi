@@ -8,6 +8,7 @@ import { WaterWaveSim } from './waterWave.js';
 import { EbruStudioRenderer } from './renderer.js';
 import { PALETTES, createCustomPigment } from './palettes.js';
 import { PresetChoreographer } from './presets.js';
+import { TRANSLATIONS, detectInitialLang, saveLang, getPigmentText } from './i18n.js';
 
 // Tool IDs matching shader uToolType
 const TOOL = {
@@ -19,26 +20,9 @@ const TOOL = {
   GIRDAP: 5,
 };
 
-const TOOL_NAMES = {
-  [TOOL.DAMLA]: 'Damla',
-  [TOOL.SERPME]: 'Serpme (Fırça)',
-  [TOOL.INCE_BIZ]: 'İnce Biz',
-  [TOOL.KALIN_BIZ]: 'Kalın Biz',
-  [TOOL.TARAK]: 'Tarak',
-  [TOOL.GIRDAP]: 'Girdap',
-};
-
-const TOOL_HINTS = {
-  [TOOL.DAMLA]: 'Tekneye tıklayarak boya damlatın; basılı tutarak damlayı büyütün.',
-  [TOOL.SERPME]: 'At kılı fırça gibi tıklayıp gezdirerek Battal zemin serpin.',
-  [TOOL.INCE_BIZ]: 'Lale, karanfil, hatip ve ince damarlar için hassas çekişler yapın.',
-  [TOOL.KALIN_BIZ]: 'Gelgit ve Şal desenleri için akışkan geniş sürüklemeler yapın. (Shift: Düz çizgi)',
-  [TOOL.TARAK]: 'Taraklı / Nonpareil deseni için tekne boyunca sürükleyin. (Shift: Düz hat)',
-  [TOOL.GIRDAP]: 'Bülbül Yuvası sarmalları için basılı tutun. (Alt/Shift: Ters yön)',
-};
-
 // Application state
 const state = {
+  lang: detectInitialLang(),
   paletteId: 'klasik',
   activeColor: PALETTES.klasik.colors[0],
   tool: TOOL.DAMLA,
@@ -86,8 +70,16 @@ const choreographer = new PresetChoreographer(engine);
 // UI ELEMENTS & HELPERS
 // ----------------------------------------------------------------------------
 const dom = {
+  brandTitle: document.getElementById('brand-title'),
+  presetsNav: document.getElementById('presets-nav'),
+  presetsLabel: document.getElementById('presets-label'),
+  langSwitcher: document.getElementById('lang-switcher'),
+  langButtons: Array.from(document.querySelectorAll('[data-lang]')),
+  toolGroup: document.getElementById('tool-group'),
+  bottomDock: document.getElementById('bottom-dock'),
   paletteSwatches: document.getElementById('palette-swatches'),
   paletteSelect: document.getElementById('palette-select'),
+  paletteOptions: Array.from(document.querySelectorAll('[data-palette-opt]')),
   customColorInput: document.getElementById('custom-color-input'),
   customColorSwatch: document.getElementById('custom-color-swatch'),
   activeColorLabel: document.getElementById('active-color-label'),
@@ -97,6 +89,7 @@ const dom = {
   redoBtn: document.getElementById('btn-redo'),
   clearBtn: document.getElementById('btn-clear'),
   transferBtn: document.getElementById('btn-transfer'),
+  transferBtnLabel: document.getElementById('transfer-btn-label'),
   hintText: document.getElementById('tool-hint'),
   dropCountBadge: document.getElementById('drop-count-badge'),
 
@@ -117,9 +110,19 @@ const dom = {
   transferOverlay: document.getElementById('transfer-overlay'),
   transferStatus: document.getElementById('transfer-status'),
   transferActions: document.getElementById('transfer-actions'),
+  transferCaption: document.getElementById('transfer-caption'),
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnReturnTray: document.getElementById('btn-return-tray'),
 };
+
+function t() {
+  return TRANSLATIONS[state.lang] || TRANSLATIONS.tr;
+}
+
+function formatPercent(val) {
+  const n = Math.round(val);
+  return state.lang === 'tr' ? `%${n}` : `${n}%`;
+}
 
 function getCombSpacing() {
   return 1.0 / state.combTeeth;
@@ -148,8 +151,109 @@ function updateHistoryButtons() {
 
 function updateStatsBadge() {
   if (dom.dropCountBadge) {
-    dom.dropCountBadge.textContent = `${engine.drops.length} damla`;
+    dom.dropCountBadge.textContent = t().dropCount(engine.drops.length);
   }
+}
+
+// ----------------------------------------------------------------------------
+// LANGUAGE SWITCHING (TR / EN / NL)
+// ----------------------------------------------------------------------------
+function applyLanguage(lang) {
+  if (!TRANSLATIONS[lang]) lang = 'tr';
+  state.lang = lang;
+  saveLang(lang);
+
+  const dict = t();
+  document.documentElement.lang = lang;
+  document.title = dict.pageTitle;
+
+  if (dom.brandTitle) dom.brandTitle.textContent = dict.brandTitle;
+  if (dom.presetsNav) dom.presetsNav.setAttribute('aria-label', dict.presetsNavAria);
+  if (dom.presetsLabel) dom.presetsLabel.textContent = dict.presetsLabel;
+  if (dom.langSwitcher) dom.langSwitcher.setAttribute('aria-label', dict.langAria);
+  if (dom.toolGroup) dom.toolGroup.setAttribute('aria-label', dict.toolsAria);
+  if (dom.bottomDock) dom.bottomDock.setAttribute('aria-label', dict.dockAria);
+  if (dom.paletteSelect) dom.paletteSelect.setAttribute('aria-label', dict.paletteAria);
+  if (dom.customColorSwatch) dom.customColorSwatch.title = dict.customColorTip;
+  if (dom.customColorInput) dom.customColorInput.setAttribute('aria-label', dict.customColorTip);
+
+  // Active state on language buttons
+  dom.langButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+
+  // Preset buttons
+  const presetMap = {
+    battal: [dict.presetBattal, dict.presetBattalTip],
+    tarakli: [dict.presetTarakli, dict.presetTarakliTip],
+    bulbul: [dict.presetBulbul, dict.presetBulbulTip],
+    lale: [dict.presetLale, dict.presetLaleTip],
+  };
+  dom.presetButtons.forEach((btn) => {
+    const entry = presetMap[btn.dataset.preset];
+    if (entry) {
+      btn.textContent = entry[0];
+      btn.title = entry[1];
+    }
+  });
+
+  // Top action buttons
+  dom.undoBtn.title = dict.undoTip;
+  dom.redoBtn.title = dict.redoTip;
+  dom.clearBtn.textContent = dict.clear;
+  dom.clearBtn.title = dict.clearTip;
+  dom.transferBtn.title = dict.transferTip;
+  if (dom.transferBtnLabel) dom.transferBtnLabel.textContent = dict.transfer;
+
+  // Palette select options
+  dom.paletteOptions.forEach((opt) => {
+    const key = opt.dataset.paletteOpt;
+    if (dict.palettes[key]) opt.textContent = dict.palettes[key];
+  });
+
+  // Tool buttons & tooltips
+  const toolMap = {
+    [TOOL.DAMLA]: [dict.toolDamla, dict.toolDamlaTip],
+    [TOOL.SERPME]: [dict.toolSerpme, dict.toolSerpmeTip],
+    [TOOL.INCE_BIZ]: [dict.toolInceBiz, dict.toolInceBizTip],
+    [TOOL.KALIN_BIZ]: [dict.toolKalinBiz, dict.toolKalinBizTip],
+    [TOOL.TARAK]: [dict.toolTarak, dict.toolTarakTip],
+    [TOOL.GIRDAP]: [dict.toolGirdap, dict.toolGirdapTip],
+  };
+  dom.toolButtons.forEach((btn) => {
+    const id = parseInt(btn.dataset.tool, 10);
+    const entry = toolMap[id];
+    if (entry) {
+      const span = btn.querySelector('span');
+      if (span) span.textContent = entry[0];
+      btn.title = entry[1];
+    }
+  });
+
+  // Comb mode buttons
+  const combMap = {
+    auto: dict.combAuto,
+    vertical: dict.combHorizontalPass,
+    horizontal: dict.combVerticalPass,
+  };
+  dom.combModeButtons.forEach((btn) => {
+    if (combMap[btn.dataset.combMode]) {
+      btn.textContent = combMap[btn.dataset.combMode];
+    }
+  });
+
+  // Vortex direction button
+  dom.vortexDirBtn.textContent = state.vortexDir > 0 ? dict.vortexCW : dict.vortexCCW;
+
+  // Paper transfer overlay labels
+  if (dom.transferCaption) dom.transferCaption.textContent = dict.transferCaption;
+  dom.btnDownloadPng.textContent = dict.downloadPng;
+  dom.btnReturnTray.textContent = dict.returnTray;
+
+  // Refresh dynamic UI sections
+  renderPalette();
+  selectTool(state.tool);
+  updateStatsBadge();
 }
 
 // ----------------------------------------------------------------------------
@@ -160,12 +264,13 @@ function renderPalette() {
   dom.paletteSwatches.innerHTML = '';
 
   palette.colors.forEach((pigment) => {
+    const info = getPigmentText(state.lang, pigment);
     const btn = document.createElement('button');
     btn.className = 'swatch';
     btn.type = 'button';
     btn.style.setProperty('--swatch-color', pigment.hex);
-    btn.title = `${pigment.name} — ${pigment.subtitle}`;
-    btn.setAttribute('aria-label', pigment.name);
+    btn.title = `${info.name} — ${info.subtitle}`;
+    btn.setAttribute('aria-label', info.name);
 
     if (state.activeColor.id === pigment.id) {
       btn.classList.add('active');
@@ -189,14 +294,11 @@ function selectColor(pigment) {
   });
   dom.customColorSwatch.classList.toggle('active', pigment.id.startsWith('custom-'));
   updateActiveColorUI();
-
-  // If user picks a color while on a non-paint tool? Keep current tool unless they want to paint,
-  // or gently keep their workflow uninterrupted (artists often pick next color before switching).
 }
 
 function updateActiveColorUI() {
   if (dom.activeColorLabel) {
-    dom.activeColorLabel.textContent = state.activeColor.name;
+    dom.activeColorLabel.textContent = getPigmentText(state.lang, state.activeColor).name;
   }
 }
 
@@ -205,14 +307,15 @@ function updateActiveColorUI() {
 // ----------------------------------------------------------------------------
 function selectTool(toolId) {
   state.tool = toolId;
+  const dict = t();
 
   dom.toolButtons.forEach((btn) => {
-    const t = parseInt(btn.dataset.tool, 10);
-    btn.classList.toggle('active', t === toolId);
+    const tId = parseInt(btn.dataset.tool, 10);
+    btn.classList.toggle('active', tId === toolId);
   });
 
   if (dom.hintText) {
-    dom.hintText.textContent = TOOL_HINTS[toolId] || '';
+    dom.hintText.textContent = dict.hints[toolId] || '';
   }
 
   // Update contextual parameter sliders
@@ -221,40 +324,40 @@ function selectTool(toolId) {
   dom.vortexDirWrap.classList.add('hidden');
 
   if (toolId === TOOL.DAMLA || toolId === TOOL.SERPME) {
-    dom.paramPrimaryLabel.textContent = 'Damla';
+    dom.paramPrimaryLabel.textContent = dict.paramDrop;
     dom.paramPrimarySlider.min = '28';
     dom.paramPrimarySlider.max = '175';
     dom.paramPrimarySlider.value = String(Math.round(state.dropSize * 1000));
     dom.paramPrimaryValue.textContent = `${Math.round(state.dropSize * 1000)}`;
 
     dom.paramSecondaryWrap.classList.remove('hidden');
-    dom.paramSecondaryLabel.textContent = 'Öd';
+    dom.paramSecondaryLabel.textContent = dict.paramOxGall;
     dom.paramSecondarySlider.min = '55';
     dom.paramSecondarySlider.max = '155';
     dom.paramSecondarySlider.value = String(Math.round(state.oxGall * 100));
-    dom.paramSecondaryValue.textContent = `%${Math.round(state.oxGall * 100)}`;
+    dom.paramSecondaryValue.textContent = formatPercent(state.oxGall * 100);
   } else if (toolId === TOOL.INCE_BIZ) {
-    dom.paramPrimaryLabel.textContent = 'İğne Ucu';
+    dom.paramPrimaryLabel.textContent = dict.paramNeedleTip;
     dom.paramPrimarySlider.min = '12';
     dom.paramPrimarySlider.max = '48';
     dom.paramPrimarySlider.value = String(Math.round(state.fineBizWidth * 1000));
     dom.paramPrimaryValue.textContent = `${Math.round(state.fineBizWidth * 1000)}`;
   } else if (toolId === TOOL.KALIN_BIZ) {
-    dom.paramPrimaryLabel.textContent = 'Biz Çapı';
+    dom.paramPrimaryLabel.textContent = dict.paramStylusWidth;
     dom.paramPrimarySlider.min = '42';
     dom.paramPrimarySlider.max = '135';
     dom.paramPrimarySlider.value = String(Math.round(state.broadBizWidth * 1000));
     dom.paramPrimaryValue.textContent = `${Math.round(state.broadBizWidth * 1000)}`;
   } else if (toolId === TOOL.TARAK) {
-    dom.paramPrimaryLabel.textContent = 'Diş Sayısı';
+    dom.paramPrimaryLabel.textContent = dict.paramTeeth;
     dom.paramPrimarySlider.min = '6';
     dom.paramPrimarySlider.max = '28';
     dom.paramPrimarySlider.value = String(state.combTeeth);
-    dom.paramPrimaryValue.textContent = `${state.combTeeth} diş`;
+    dom.paramPrimaryValue.textContent = dict.teethCount(state.combTeeth);
     dom.combModeWrap.classList.remove('hidden');
     syncCombAxisForMode();
   } else if (toolId === TOOL.GIRDAP) {
-    dom.paramPrimaryLabel.textContent = 'Girdap Çapı';
+    dom.paramPrimaryLabel.textContent = dict.paramVortexRadius;
     dom.paramPrimarySlider.min = '55';
     dom.paramPrimarySlider.max = '220';
     dom.paramPrimarySlider.value = String(Math.round(state.vortexRadius * 1000));
@@ -469,6 +572,12 @@ canvas.addEventListener('pointerleave', () => {
 // ----------------------------------------------------------------------------
 // UI EVENT WIRING
 // ----------------------------------------------------------------------------
+dom.langButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyLanguage(btn.dataset.lang);
+  });
+});
+
 dom.paletteSelect.addEventListener('change', (e) => {
   state.paletteId = e.target.value;
   state.activeColor = PALETTES[state.paletteId].colors[0];
@@ -500,7 +609,7 @@ dom.paramPrimarySlider.addEventListener('input', (e) => {
     dom.paramPrimaryValue.textContent = `${Math.round(val)}`;
   } else if (state.tool === TOOL.TARAK) {
     state.combTeeth = Math.round(val);
-    dom.paramPrimaryValue.textContent = `${state.combTeeth} diş`;
+    dom.paramPrimaryValue.textContent = t().teethCount(state.combTeeth);
   } else if (state.tool === TOOL.GIRDAP) {
     state.vortexRadius = val / 1000;
     dom.paramPrimaryValue.textContent = `${Math.round(val)}`;
@@ -510,7 +619,7 @@ dom.paramPrimarySlider.addEventListener('input', (e) => {
 dom.paramSecondarySlider.addEventListener('input', (e) => {
   const val = parseFloat(e.target.value);
   state.oxGall = val / 100;
-  dom.paramSecondaryValue.textContent = `%${Math.round(val)}`;
+  dom.paramSecondaryValue.textContent = formatPercent(val);
 });
 
 dom.combModeButtons.forEach((btn) => {
@@ -522,7 +631,7 @@ dom.combModeButtons.forEach((btn) => {
 
 dom.vortexDirBtn.addEventListener('click', () => {
   state.vortexDir *= -1;
-  dom.vortexDirBtn.textContent = state.vortexDir > 0 ? '↻ Saat Yönü' : '↺ Ters Yön';
+  dom.vortexDirBtn.textContent = state.vortexDir > 0 ? t().vortexCW : t().vortexCCW;
 });
 
 dom.undoBtn.addEventListener('click', () => {
@@ -572,17 +681,17 @@ function openPaperTransferUI() {
   dom.transferOverlay.classList.remove('hidden');
   dom.transferActions.classList.add('hidden');
   dom.transferStatus.classList.remove('hidden');
-  dom.transferStatus.textContent = 'Kağıt kitre yüzeyine yatırılıyor...';
+  dom.transferStatus.textContent = t().transferLaying;
 
   setTimeout(() => {
     if (renderer.transferState.phase === 'animating') {
-      dom.transferStatus.textContent = 'Pamuklu kağıt boyaları emiyor...';
+      dom.transferStatus.textContent = t().transferAbsorbing;
     }
   }, 850);
 
   setTimeout(() => {
     if (renderer.transferState.phase === 'animating') {
-      dom.transferStatus.textContent = 'Ebru kağıdı tekneden sıyrılıyor...';
+      dom.transferStatus.textContent = t().transferPeeling;
     }
   }, 1680);
 
@@ -601,7 +710,7 @@ function closePaperTransferUI() {
 dom.transferBtn.addEventListener('click', openPaperTransferUI);
 dom.btnReturnTray.addEventListener('click', closePaperTransferUI);
 dom.btnDownloadPng.addEventListener('click', () => {
-  renderer.exportHighResPNG(engine);
+  renderer.exportHighResPNG(engine, t().exportPrefix);
 });
 
 // Keyboard shortcuts
@@ -692,8 +801,7 @@ function tick(now) {
 // ----------------------------------------------------------------------------
 // BOOTSTRAP STUDIO WITH A LIVE OPENING BATTAL BLOOM
 // ----------------------------------------------------------------------------
-renderPalette();
-selectTool(TOOL.DAMLA);
+applyLanguage(state.lang);
 syncCombAxisForMode();
 updateHistoryButtons();
 

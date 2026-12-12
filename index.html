@@ -25,12 +25,12 @@
   <!-- TOP STUDIO BAR -->
   <header class="top-bar">
     <div class="brand">
-      <h1 class="brand-title">Ebru Atölyesi</h1>
+      <h1 class="brand-title" id="brand-title">Ebru Atölyesi</h1>
       <span class="brand-badge" id="drop-count-badge">0 damla</span>
     </div>
 
-    <nav class="top-center" aria-label="Geleneksel Ebru Desenleri">
-      <span class="preset-label">Desenler</span>
+    <nav class="top-center" id="presets-nav" aria-label="Geleneksel Ebru Desenleri">
+      <span class="preset-label" id="presets-label">Desenler</span>
       <button type="button" class="preset-btn" data-preset="battal" title="Geleneksel Battal Zemin (Canlı Fizik)">Battal</button>
       <button type="button" class="preset-btn" data-preset="tarakli" title="Gelgit ve Taraklı / Nonpareil (Canlı Fizik)">Taraklı</button>
       <button type="button" class="preset-btn" data-preset="bulbul" title="Bülbül Yuvası Sarmalları (Canlı Fizik)">Bülbül Yuvası</button>
@@ -38,6 +38,11 @@
     </nav>
 
     <div class="top-actions">
+      <div class="lang-switcher" id="lang-switcher" role="group" aria-label="Dil Seçimi">
+        <button type="button" class="lang-btn active" data-lang="tr" title="Türkçe">TR</button>
+        <button type="button" class="lang-btn" data-lang="en" title="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="nl" title="Nederlands">NL</button>
+      </div>
       <button type="button" class="icon-btn" id="btn-undo" title="Geri Al (Cmd/Ctrl + Z)" disabled>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
       </button>
@@ -47,21 +52,21 @@
       <button type="button" class="icon-btn danger" id="btn-clear" title="Tekneyi Temizle">Temizle</button>
       <button type="button" class="cta-btn" id="btn-transfer" title="Deseni 3D Pamuklu Kağıda Aktar">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        Kağıda Al
+        <span id="transfer-btn-label">Kağıda Al</span>
       </button>
     </div>
   </header>
 
   <!-- BOTTOM FLOATING ARTISAN DOCK -->
-  <section class="bottom-dock" aria-label="Boya ve Aletler">
+  <section class="bottom-dock" id="bottom-dock" aria-label="Boya ve Aletler">
     <div class="hint-line" id="tool-hint">Tekneye tıklayarak boya damlatın; basılı tutarak damlayı büyütün.</div>
 
     <!-- Row 1: Pigment Palette -->
     <div class="dock-row">
       <select id="palette-select" class="palette-select" aria-label="Boya Paleti">
-        <option value="klasik">Klasik Osmanlı</option>
-        <option value="iznik">İznik &amp; Boğaz</option>
-        <option value="toprak">Anadolu Toprağı</option>
+        <option value="klasik" data-palette-opt="klasik">Klasik Osmanlı</option>
+        <option value="iznik" data-palette-opt="iznik">İznik &amp; Boğaz</option>
+        <option value="toprak" data-palette-opt="toprak">Anadolu Toprağı</option>
       </select>
 
       <div class="swatches" id="palette-swatches"></div>
@@ -75,7 +80,7 @@
 
     <!-- Row 2: Tools & Context Physics Parameters -->
     <div class="dock-row">
-      <div class="tool-group" role="toolbar" aria-label="Ebru Aletleri">
+      <div class="tool-group" id="tool-group" role="toolbar" aria-label="Ebru Aletleri">
         <button type="button" class="tool-btn active" data-tool="0" title="Tek Damla (1)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
           <span>Damla</span>
@@ -139,7 +144,7 @@
   <div class="transfer-overlay hidden" id="transfer-overlay">
     <div class="transfer-status" id="transfer-status">Kağıt kitre yüzeyine yatırılıyor...</div>
     <div class="transfer-actions hidden" id="transfer-actions">
-      <span class="transfer-caption">Pamuklu kağıda aktarıldı (ayna yansımalı baskı)</span>
+      <span class="transfer-caption" id="transfer-caption">Pamuklu kağıda aktarıldı (ayna yansımalı baskı)</span>
       <button type="button" class="cta-btn" id="btn-download-png">2K PNG İndir</button>
       <button type="button" class="icon-btn" id="btn-return-tray">Tekneye Dön</button>
     </div>

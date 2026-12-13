@@ -27,6 +27,10 @@ export const TRANSLATIONS = {
     redoTip: 'İleri Al (Cmd/Ctrl + Shift + Z)',
     clear: 'Temizle',
     clearTip: 'Tekneyi Temizle',
+    clearConfirmTitle: 'Tekneyi temizlemek istediğinize emin misiniz?',
+    clearConfirmDesc: 'Mevcut çalışmanız temizlenecek. İsterseniz Geri Al ile geri getirebilirsiniz.',
+    clearConfirmCancel: 'Vazgeç',
+    clearConfirmOk: 'Evet, Temizle',
     transfer: 'Kağıda Al',
     transferTip: 'Teknedeki Ebruyu Kağıda Al',
 
@@ -162,6 +166,10 @@ export const TRANSLATIONS = {
     redoTip: 'Redo (Cmd/Ctrl + Shift + Z)',
     clear: 'Clear',
     clearTip: 'Clear the Marbling Tray',
+    clearConfirmTitle: 'Are you sure you want to clear the tray?',
+    clearConfirmDesc: 'Your current artwork will be cleared. You can still restore it with Undo.',
+    clearConfirmCancel: 'Cancel',
+    clearConfirmOk: 'Yes, Clear',
     transfer: 'To Paper',
     transferTip: 'Transfer Pattern onto 3D Cotton Paper',
 
@@ -297,6 +305,10 @@ export const TRANSLATIONS = {
     redoTip: 'Opnieuw uitvoeren (Cmd/Ctrl + Shift + Z)',
     clear: 'Wissen',
     clearTip: 'Marmerbak leegmaken',
+    clearConfirmTitle: 'Weet je zeker dat je de bak wilt leegmaken?',
+    clearConfirmDesc: 'Je huidige marmerwerk wordt gewist. Je kunt het nog herstellen met Ongedaan maken.',
+    clearConfirmCancel: 'Annuleren',
+    clearConfirmOk: 'Ja, Wissen',
     transfer: 'Op Papier',
     transferTip: 'Patroon overbrengen op 3D katoenpapier',
 

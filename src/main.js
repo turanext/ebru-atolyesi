@@ -150,6 +150,13 @@ const dom = {
   btnSharePng: document.getElementById('btn-share-png'),
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnReturnTray: document.getElementById('btn-return-tray'),
+
+  // Clear confirmation modal
+  clearConfirmModal: document.getElementById('clear-confirm-modal'),
+  clearConfirmTitle: document.getElementById('clear-confirm-title'),
+  clearConfirmDesc: document.getElementById('clear-confirm-desc'),
+  btnClearCancel: document.getElementById('btn-clear-cancel'),
+  btnClearConfirm: document.getElementById('btn-clear-confirm'),
 };
 
 let toastTimer = null;
@@ -326,6 +333,12 @@ function applyLanguage(lang) {
   if (dom.btnSharePng) dom.btnSharePng.textContent = dict.sharePng;
   dom.btnDownloadPng.textContent = dict.downloadPng;
   dom.btnReturnTray.textContent = dict.returnTray;
+
+  // Clear confirmation modal labels
+  if (dom.clearConfirmTitle) dom.clearConfirmTitle.textContent = dict.clearConfirmTitle;
+  if (dom.clearConfirmDesc) dom.clearConfirmDesc.textContent = dict.clearConfirmDesc;
+  if (dom.btnClearCancel) dom.btnClearCancel.textContent = dict.clearConfirmCancel;
+  if (dom.btnClearConfirm) dom.btnClearConfirm.textContent = dict.clearConfirmOk;
 
   // Refresh dynamic UI sections
   renderPalette();
@@ -962,13 +975,49 @@ document.addEventListener('webkitfullscreenchange', () => {
   renderer.resize();
 });
 
-dom.clearBtn.addEventListener('click', () => {
+function openClearConfirmModal() {
+  closeMobilePopovers();
+  if (!dom.clearConfirmModal) {
+    performClearTray();
+    return;
+  }
+  dom.clearConfirmModal.classList.remove('hidden');
+  if (dom.btnClearCancel) dom.btnClearCancel.focus();
+}
+
+function closeClearConfirmModal() {
+  if (dom.clearConfirmModal) dom.clearConfirmModal.classList.add('hidden');
+}
+
+function performClearTray() {
+  closeClearConfirmModal();
   choreographer.cancel();
   engine.clear(true);
   waveSim.clear();
+  triggerHaptic(8);
   updateHistoryButtons();
   updateStatsBadge();
+}
+
+dom.clearBtn.addEventListener('click', () => {
+  // Skip confirmation if the tray is already completely empty
+  if (engine.drops.length === 0 && !choreographer.running) return;
+  openClearConfirmModal();
 });
+
+if (dom.btnClearCancel) {
+  dom.btnClearCancel.addEventListener('click', closeClearConfirmModal);
+}
+
+if (dom.btnClearConfirm) {
+  dom.btnClearConfirm.addEventListener('click', performClearTray);
+}
+
+if (dom.clearConfirmModal) {
+  dom.clearConfirmModal.addEventListener('click', (e) => {
+    if (e.target === dom.clearConfirmModal) closeClearConfirmModal();
+  });
+}
 
 // Presets (Live animated physics demos!)
 dom.presetButtons.forEach((btn) => {
@@ -1106,6 +1155,10 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (e.key === 'Escape') {
+    if (dom.clearConfirmModal && !dom.clearConfirmModal.classList.contains('hidden')) {
+      closeClearConfirmModal();
+      return;
+    }
     if (renderer.transferState.active) {
       closePaperTransferUI();
       return;

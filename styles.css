@@ -694,6 +694,91 @@ body.zen-mode .bottom-dock {
   display: none;
 }
 
+/* ============================================================================
+   CLEAR CONFIRMATION MODAL (Artisan Obsidian Glass)
+   ============================================================================ */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 10, 8, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.confirm-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 22px 22px 18px;
+  border-radius: 20px;
+  background: rgba(31, 26, 23, 0.96);
+  border: 1px solid var(--border-brass);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 245, 228, 0.08) inset;
+  text-align: center;
+}
+
+.confirm-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.confirm-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+}
+
+.confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.confirm-cancel-btn {
+  flex: 1;
+  width: auto !important;
+  height: 38px !important;
+  padding: 0 16px !important;
+  font-size: 12.5px;
+}
+
+.confirm-danger-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(230, 120, 128, 0.55);
+  background: linear-gradient(135deg, #c24b55 0%, #99353f 100%);
+  color: #fff8f6;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(194, 75, 85, 0.30);
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+
+.confirm-danger-btn:hover {
+  filter: brightness(1.08);
+}
+
+.confirm-danger-btn:active {
+  transform: scale(0.97);
+}
+
 /* Subtle floating gesture toast (2-finger undo / 3-finger redo) */
 .studio-toast {
   position: fixed;

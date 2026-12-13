@@ -4,7 +4,7 @@
 // (caches app shell + Three.js ESM modules cleanly).
 // ============================================================================
 
-const CACHE_NAME = 'ebru-atolyesi-v4';
+const CACHE_NAME = 'ebru-atolyesi-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
